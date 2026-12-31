@@ -1,0 +1,41 @@
+{
+  "note": "Vecteurs partagés : défi = SHA-256(\"kantama/ordre/v1\" ‖ 0x00 ‖ octets), sceau = 16 premiers bits de SHA-256(id), nombre = 10 + SHA-256(\"kantama/nombre/v1:\" ‖ id)[0] mod 90, choix = nombre + 2 leurres (octets suivants, écart ≥ 3), triés. Relus par serveur/tests/test_mobile.py et mobile/lib/ordre.test.ts.",
+  "ordres": [
+    {
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF8wZjZjMWQyZThiN2E0NWUxIiwiYWdlbnQiOiI0YjkyYzFkMGU1YTcwODMyIiwicHJvamVjdCI6ImNhcy1tYXJrZXQiLCJlbnYiOiJwcm9kdWN0aW9uIiwiYWN0aW9uIjoiZXNjcm93LnJlbGVhc2UiLCJwYXJhbXMiOnsiZGVsaXZlcnlfaWQiOjQyLCJtb3RpZiI6ImxpdnJhaXNvbiBjb25maXJtw6llIn0sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMDMwMCwibm9uY2UiOiJxMXcyZTNyNHQ1eTZ1N2k4bzlwMGFhIiwidmVyaWZpZWQiOnsiYW1vdW50IjoxNzk0MzAwMDMxfX0",
+      "defi": "9JT5Cg8fPuXvozxxlwz8Y_LtE1iSsEaljfVoATjRkQg",
+      "sha256": "13bf0303f5890612b62fbc778ad3dacee52302a6cf6892fabf1ab8781e1624b4",
+      "sceau": "1000011010001111",
+      "nombre": 69,
+      "choix": [
+        24,
+        30,
+        69
+      ]
+    },
+    {
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF83YTIxYzllMDNiNWQ0Zjg4IiwiYWdlbnQiOiI5YzA3YWEwMGJiMTExMWZlIiwicHJvamVjdCI6InBhdW1lIiwiZW52IjoicHJvZHVjdGlvbiIsImFjdGlvbiI6ImNvcmUuc2VydmljZS5yZXN0YXJ0IiwicGFyYW1zIjp7InNlcnZpY2UiOiJhcGkifSwiaXNzdWVkX2F0IjoxNzk0MzAwMTAwLCJleHBpcmVzX2F0IjoxNzk0MzAwNDAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHcifQ",
+      "defi": "yFC-cqe0Hs-zvgD8tNms7kkUezeDA7cxQWZgJ_Lb0mM",
+      "sha256": "946d88faf4abbe54a151bb342d6f93123e947901cd04e4568079babd7d692aa6",
+      "sceau": "0100001001100100",
+      "nombre": 70,
+      "choix": [
+        15,
+        70,
+        86
+      ]
+    },
+    {
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91bmljb2RlX2Vzc2FpXzAwMDEiLCJhZ2VudCI6IjAwMTEyMjMzNDQ1NTY2NzciLCJwcm9qZWN0IjoiZXNzYWkiLCJlbnYiOiJwcsOpcHJvZHVjdGlvbiIsImFjdGlvbiI6Im91dGlsLnJlcGV0ZXIiLCJwYXJhbXMiOnsidGV4dGUiOiLCqyBib25qb3VyIMK7IPCfjI0ifSwiaXNzdWVkX2F0IjoxNzk0MzAwMjAwLCJleHBpcmVzX2F0IjoxNzk0MzAwNTAwLCJub25jZSI6IlptRnJaVzV2Ym1ObFptRnJaVzV2Ym1ObCJ9",
+      "defi": "BghTZrpLKNYJHXrAX3kf9ZZder1q0XDjlQfk86iUb1o",
+      "sha256": "101396a8d6007484b3871b8892b596c2694d3c08d5973b19d4cfd6aa7d192fc7",
+      "sceau": "1000010100101101",
+      "nombre": 85,
+      "choix": [
+        15,
+        18,
+        85
+      ]
+    }
+  ]
+}

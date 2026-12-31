@@ -1,0 +1,21 @@
+/* Formulaire généré : vrais champs dans les .in-f de la planche, segments cliquables. */
+.ch .in-f input, .ch .in-f select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: inherit; }
+.ch .in-f select option { background: var(--n2); color: var(--t1); }
+.ch .in-f:focus-within { border-color: var(--t4); }
+.ch .in-f input::placeholder { color: var(--t5); }
+.gb-seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; border: 0; border-radius: 5px; background: none; font: 400 13px var(--sans); color: var(--t3); }
+.gb-seg button.on { background: var(--n3); color: var(--t1); font-weight: 500; }
+.gb-seg button svg.lucide { width: 12px; height: 12px; }
+.gb-cb input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gb-cb .cb:not(.on) { background: none; border: 1px solid var(--b2); }
+.gb-cb:focus-within .cb { outline: 2px solid var(--bleu-t); outline-offset: 2px; }
+.ac-form { display: flex; flex-direction: column; gap: 16px; }
+.gb-act tbody tr:first-child td { background: none; }
+.gb-act tbody tr.ac-sel td { background: color-mix(in srgb, var(--t1) 4%, transparent); }
+.gb-act tbody tr { cursor: pointer; }
+.ac-env { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ac-ko { color: var(--rouge); }
+.gb-act td.ambre { color: var(--ambre); }
+/* Dernier usage (lot 4) : statut du dernier ordre parvenu à l'agent, ouvre son tiroir. */
+.ac-der { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+.ac-der:hover .et { color: var(--t1); }

@@ -1,0 +1,15 @@
+/* Accès des assistants (lot 6) : adaptations locales, uniquement avec les variables de kantama.css.
+   Rien de bleu ici : le bleu reste réservé à ce qui attend une signature. */
+.plein .as-aide { margin: 8px 0 4px; }
+.plein .as-col { display: flex; flex-direction: column; gap: 10px; }
+.plein .as-col .lb { margin-bottom: -4px; }
+.plein .as-ligne { display: flex; align-items: center; gap: 8px; }
+.plein .as-url { flex: 1; min-width: 0; padding: 8px 12px; }
+.plein .as-url .mono { overflow-wrap: anywhere; }
+.plein .as-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.plein .as-nom { margin: 0 6px 0 8px; font-weight: 500; color: var(--t1); }
+.plein .as-tb td svg.lucide { width: 14px; height: 14px; color: var(--t3); vertical-align: -2px; }
+.plein .as-srcs { margin-top: 0; }
+.plein .as-act { display: inline-flex; gap: 6px; justify-content: flex-end; }
+.plein .as-form .al-champ { margin-top: 14px; }
+.plein .as-form .al-champ:first-child { margin-top: 4px; }

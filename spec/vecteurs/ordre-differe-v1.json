@@ -1,0 +1,180 @@
+{
+  "note": "Lot G : ordre « en différé » (champ signé deferred: true, validité jusqu'à 72 h). Défi = SHA-256(\"kantama/ordre/v1\" ‖ 0x00 ‖ octets). verdicts : décision de l'agent à l'instant « a » (secondes Unix), « agent » = connexion ou fichier, sur un même registre d'ordres vus (erreur vide = accepté). Généré par serveur/outils/vecteurs_ordre_differe.py ; seule la clé publique de la passkey est écrite.",
+  "agent": "4b92c1d0e5a70832",
+  "rp_id": "console.exemple.com",
+  "origin": "https://console.exemple.com",
+  "plafond_s": 259200,
+  "passkey": {
+    "id": "-fV06R8BvGZMFGtyxCXTig",
+    "alg": -7,
+    "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYIqaVjy2X25CgMAolUacscQehR6yRJ6gzYIypcNmJUMpEDC7q6gcy0dc_iEvKoyxYMe3Ss6s0c_csCbNKI5A7Q",
+    "label": "vecteur P-256"
+  },
+  "cas": [
+    {
+      "nom": "differe_72h",
+      "note": "appliqué par fichier 1 h après la signature, puis rejoué par la connexion : refusé ; à 72 h : expiré",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwMSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0NTU5MjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+      "defi": "_Ah1gcNrlnytR6Z02nHyROSWRekEDpepF0Qx5plIbmQ",
+      "differe": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwMSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0NTU5MjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+        "approvals": [
+          {
+            "credential_id": "-fV06R8BvGZMFGtyxCXTig",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiX0FoMWdjTnJsbnl0UjZaMDJuSHlST1NXUmVrRURwZXBGMFF4NXBsSWJtUSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEYCIQCc06_zgDw2qURE37w2brpGSpqnEzZ2f84BJzy4iWnY4gIhAPSjZcVanA_UWfjwJC9Mw9H1qvhOJu7SYXuXLl5CVIRM"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794303600,
+          "agent": "fichier",
+          "erreur": ""
+        },
+        {
+          "a": 1794307200,
+          "agent": "connexion",
+          "erreur": "rejeu"
+        },
+        {
+          "a": 1794559200,
+          "agent": "connexion",
+          "erreur": "expire"
+        }
+      ]
+    },
+    {
+      "nom": "differe_24h_par_la_connexion",
+      "note": "reçu par la connexion, puis remis par fichier : refusé",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwMiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0Mzg2NDAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+      "defi": "GUHE4wi8Ulnc4Chyfrht3Cz_tvAZrOBWZfCM11jpr4c",
+      "differe": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwMiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0Mzg2NDAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+        "approvals": [
+          {
+            "credential_id": "-fV06R8BvGZMFGtyxCXTig",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiR1VIRTR3aThVbG5jNENoeWZyaHQzQ3pfdHZBWnJPQldaZkNNMTFqcHI0YyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCIF8WbzYAJoVwGLBDS-0wfMaF9sclHCgpDnmd2dKm4GMSAiAr4XUVCW1k0rOpHO5LuoAdvjEyMDwuSA9l_vXzltogdQ"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794382800,
+          "agent": "connexion",
+          "erreur": ""
+        },
+        {
+          "a": 1794382805,
+          "agent": "fichier",
+          "erreur": "rejeu"
+        }
+      ]
+    },
+    {
+      "nom": "validite_modifiee",
+      "note": "validité prolongée après la signature : la signature ne correspond plus",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwMyIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0NTU5MjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+      "defi": "Zn4JX-ZV7VJf8hhKQofsRP4Hjh1iAMIpH-FQWtJ7dFo",
+      "differe": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwMyIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0NTU5MjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+        "approvals": [
+          {
+            "credential_id": "-fV06R8BvGZMFGtyxCXTig",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiLUJUWXRTeXFCNHVGeXF4aGpFSUNwSGZZWmlCS0FTeTMxZHlPZXFxSWFxSSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEYCIQD9rg6oRchi4N68RQ3mq45mU2SnUUs5DQR3S9F1VocI-wIhAIjcoiyi7zqYjv1PNLzQZ5T2JN3XRJXsvE5HI9ox52Ex"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300060,
+          "agent": "connexion",
+          "erreur": "signatures"
+        }
+      ]
+    },
+    {
+      "nom": "trop_long",
+      "note": "72 h + 1 s, signé : refusé",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwNCIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0NTU5MjAxLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+      "defi": "mGHjpQ9FoXglC5a6OGQPE7Kag5U_7npu50cqr-ReXDU",
+      "differe": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwNCIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0NTU5MjAxLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6dHJ1ZX0",
+        "approvals": [
+          {
+            "credential_id": "-fV06R8BvGZMFGtyxCXTig",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibUdIanBROUZvWGdsQzVhNk9HUVBFN0thZzVVXzducHU1MGNxci1SZVhEVSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIEUQXdBl57MNl-rWXDeA6erxAWlnrxp_z-0tEvGDa9swAiEAjJxHm9pwF8qAmAV2SYNDh4J_BwOSEwLE6rISO8lM8L4"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300060,
+          "agent": "connexion",
+          "erreur": "duree"
+        }
+      ]
+    },
+    {
+      "nom": "sans_champ_1h",
+      "note": "format d'avant le lot G : plus de 5 min sans deferred, refusé",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwNSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0MzAzNjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHcifQ",
+      "defi": "mHqXAxlQNbYk4VaZHN2LALAgHVD-2le3DZ3lb8Qpxio",
+      "differe": false,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwNSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0MzAzNjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHcifQ",
+        "approvals": [
+          {
+            "credential_id": "-fV06R8BvGZMFGtyxCXTig",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibUhxWEF4bFFOYllrNFZhWkhOMkxBTEFnSFZELTJsZTNEWjNsYjhRcHhpbyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIDEnNhHhVz7X3oL-oOy_y4X3UXVIXIFEWSZQOaTjt7PXAiEA5_dCZAcUl9NErbq0s0nrpDh2z3Gz7Lt6zH4pnKe5pf4"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300060,
+          "agent": "connexion",
+          "erreur": "duree"
+        }
+      ]
+    },
+    {
+      "nom": "deferred_false",
+      "note": "deferred vaut true ou est absent",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwNiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0MzAzNjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6ZmFsc2V9",
+      "defi": "G8HcOlwXF5egi2nXgES-8deUS9x_AdT5Y1bzDrrJ0y8",
+      "differe": false,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF9kaWZmZXJlX3ZlY3RldXJfMDAwNiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJrYWxvdW0tc2hvcCIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJwYXltZW50cy5yZWNvbmNpbGUiLCJwYXJhbXMiOnsicmVmZXJlbmNlIjoiUEFZLTEwNDIifSwiaXNzdWVkX2F0IjoxNzk0MzAwMDAwLCJleHBpcmVzX2F0IjoxNzk0MzAzNjAwLCJub25jZSI6IkFBRUNBd1FGQmdjSUNRb0xEQTBPRHciLCJkZWZlcnJlZCI6ZmFsc2V9",
+        "approvals": [
+          {
+            "credential_id": "-fV06R8BvGZMFGtyxCXTig",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRzhIY09sd1hGNWVnaTJuWGdFUy04ZGVVUzl4X0FkVDVZMWJ6RHJySjB5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEYCIQDeKASh3DnhuF2mrkD2HREBGOaXrCeqpZ6k99Y5aBK5ZAIhANjb7XDY428ldSRKhY4j4-nOqKL3FGv8wDu1f4Cz9Xfw"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300060,
+          "agent": "connexion",
+          "erreur": "format"
+        }
+      ]
+    }
+  ]
+}

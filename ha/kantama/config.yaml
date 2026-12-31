@@ -1,0 +1,26 @@
+# App Home Assistant de Kantama : l'image tout-en-un (image/Dockerfile), un seul réglage, l'adresse publique.
+name: Kantama
+version: "0.1.0"
+slug: kantama
+description: Console de production où rien ne part sans votre signature (passkeys, agents sur vos serveurs).
+url: https://kantama.app
+arch:
+  - amd64
+  - aarch64
+# Image multi-architecture publiée par la CI du dépôt public ; le Supervisor tire <image>:<version>.
+image: ghcr.io/moussadjoulde/kantama
+startup: application
+boot: auto
+ports:
+  8190/tcp: 8190
+# Pas de « webui » ni d'ingress : les passkeys sont liées à l'adresse choisie ci-dessous, pas à celle de Home Assistant
+# (D414). Ouvrez Kantama à son adresse.
+watchdog: "tcp://[HOST]:[PORT:8190]"
+# Sauvegarde à froid : l'app est arrêtée le temps de la copie, la base PostgreSQL de /data reste cohérente.
+backup: cold
+backup_exclude:
+  - "postgres/postmaster.pid"
+options:
+  adresse: null
+schema:
+  adresse: url

@@ -1,0 +1,39 @@
+/* Écran « Domaine et marque » (lot E) : pièces des réglages (panneaux, tableaux, boutons), sans maquette. */
+.dm-g { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.dm-avis { margin-bottom: 12px; }
+.dm-avis svg.lucide { width: 14px; height: 14px; vertical-align: -2px; color: var(--t3); }
+.dm-g .pn-t > svg.lucide { width: 15px; height: 15px; color: var(--t3); }
+.dm-f { display: flex; gap: 8px; margin-top: 12px; }
+.dm-f .in-f { flex: 1; }
+.dm-dns td { vertical-align: top; }
+.dm-dns .dm-v { word-break: break-all; white-space: normal; }
+.dm-cp { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; vertical-align: -6px; border: 1px solid var(--b1); border-radius: 4px; background: none; color: var(--t3); cursor: pointer; }
+.dm-cp svg.lucide { width: 12px; height: 12px; }
+.dm-sg { display: inline-flex; align-items: center; gap: 6px; color: var(--bleu-t); font: 500 13px var(--sans); }
+.dm-zr { border-top: 1px solid var(--b1); }
+.dm-co { display: flex; gap: 8px; align-items: center; }
+.dm-co input[type="color"] { width: 36px; height: 32px; padding: 2px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n1); }
+.dm-co .in-f { flex: 1; }
+.dm-g .ch { margin-bottom: 14px; }
+.dm-g .ch label, .dm-g .ch .lb { display: block; margin-bottom: 6px; }
+/* Aperçu en direct : la barre de la console avec la marque saisie. */
+.dm-ap { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--b1); border-radius: 8px; background: var(--n0); }
+.dm-ap-h { display: flex; align-items: center; gap: 9px; }
+.dm-ap-h .signe { width: 22px; height: 20px; }
+.dm-ap-h b { font: 500 15px var(--marque); color: var(--t1); }
+.dm-ap-c { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dm-ap-l { font: 500 13px var(--sans); color: var(--t2); }
+.dm-ap-k { font: 500 12px var(--mono); color: var(--bleu-t); }
+.dm-ap .k-propulse { padding: 0; }
+@media (max-width: 1100px) { .dm-g { grid-template-columns: minmax(0, 1fr); } }
+.k-tel .dm-g { grid-template-columns: minmax(0, 1fr); }
+.k-tel .dm-f { flex-direction: column; }
+.k-tel .dm-dns td, .k-tel .dm-dns th { white-space: normal; word-break: break-all; }
+/* Les tableaux sont enveloppés (.dm-tw) : le panneau garde ses marges intérieures. */
+.dm-tw { margin: 8px 0 4px; border: 1px solid var(--b1); border-radius: 6px; overflow-x: auto; }
+.dm-g .lb { display: block; margin: 2px 0 8px; }
+.dm-g .pn-c + .pn-c { border-top: 1px solid var(--b1); }
+.dm-f .in-f { display: flex; align-items: center; height: 34px; padding: 0 10px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); }
+.dm-g .in-f input, .mo .in-f input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: inherit; }
+.dm-g .in-f:focus-within, .mo .in-f:focus-within { border-color: var(--k-focus); }
+.dm-g input[type="file"] { font: 400 13px var(--sans); color: var(--t3); }

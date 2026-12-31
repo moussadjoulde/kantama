@@ -1,0 +1,18 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: kantama-console_web_1
+      APP_PORT: 8190
+      # Kantama a sa propre connexion (passkeys) et ses agents doivent le joindre sans la page de connexion d'Umbrel.
+      PROXY_AUTH_ADD: "false"
+
+  web:
+    # À épingler par empreinte (@sha256:…) à chaque version (exigé par Umbrel).
+    image: ghcr.io/moussadjoulde/kantama:0.1.0
+    restart: on-failure
+    stop_grace_period: 1m
+    volumes:
+      # L'adresse https se met dans ${APP_DATA_DIR}/data/adresse (plateformes/LISEZMOI.md).
+      - ${APP_DATA_DIR}/data:/data

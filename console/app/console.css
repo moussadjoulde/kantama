@@ -1,0 +1,411 @@
+/* Adaptations PROPRES À L'APPLICATION des écrans validés (kantama.css, généré depuis la planche v8).
+   Rien de visuel n'est redessiné ici : on passe les cadres 1440×900 en plein écran, on rend les
+   panneaux défilables et on donne aux éléments interactifs leurs états (survol, focus, désactivé). */
+
+html, body { margin: 0; height: 100%; background: var(--n0); }
+body { overflow: hidden; }
+
+.ech.plein { position: relative; width: 100vw; height: 100vh; transform: none; }
+/* Téléphone : 100vh compte la zone cachée sous la barre du navigateur, le bas de la page y disparaissait
+   (et ne pouvait pas défiler jusque-là). 100dvh = la hauteur réellement visible. */
+@supports (height: 100dvh) { .ech.plein { height: 100dvh; } }
+/* Fin de page : une vraie marge sous le dernier bloc, au-dessus de la barre du système (encoche, geste). Un
+   élément vide plutôt qu'un padding : dans un conteneur flex qui défile, le padding du bas n'est pas toujours
+   compté dans la zone de défilement. */
+.plein .gx-ct::after, .plein .k-tel .ctt::after { content: ""; flex: none; height: calc(16px + env(safe-area-inset-bottom, 0px)); }
+:where(.plein) a { color: inherit; text-decoration: none; cursor: pointer; }
+.plein button.dt-x { padding: 4px; border: 0; border-radius: 6px; background: none; }
+.plein button.dt-x:hover { color: var(--t1); background: var(--n2); }
+.plein button { cursor: pointer; }
+.plein button:disabled, .plein .bt[aria-disabled="true"] { cursor: not-allowed; opacity: .5; }
+.plein :focus-visible { outline: 2px solid var(--bleu-t); outline-offset: 2px; border-radius: 4px; }
+.plein input, .plein select, .plein textarea { font-family: inherit; }
+/* Focus d'un champ de saisie, le même partout (palette, recherche, filtres, formulaires) : le filet de la case
+   passe au gris --k-focus (--t4 : 3,4:1 sur le fond sombre comme sur le fond de jour), à l'épaisseur des filets
+   de la charte (1 px). Jamais l'anneau bleu du navigateur ni celui des boutons : dans la charte, le bleu veut dire
+   « attend une signature ». Les cases à cocher gardent leur repère (.cb), les boutons et liens leur anneau. */
+:root { --k-focus: var(--t4); }
+.plein :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"], [type="color"]):focus { outline: 0; }
+.plein :is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"], [type="color"]):focus { border-color: var(--k-focus); }
+.plein :is(.rq, .in-f, .ga-pi, .gx-f, .ag-saisie, .al-saisie, .gs-in):focus-within { border-color: var(--k-focus); }
+.plein input[type="color"]:focus-visible { outline: 0; border-color: var(--k-focus); }
+
+/* Cadre de la console */
+.plein .gx { width: 100%; height: 100%; }
+.plein .gx-n { overflow-y: auto; }
+.plein .gx-n a:not(.on):hover { background: var(--n2); color: var(--t1); }
+/* Barre d'un projet : quand une sous-liste est longue (Actions : déclarées + socle), aucune entrée ne se
+   tasse (31 px, 27 px en sous-liste, comme la planche). Seule la sous-liste ouverte cède de la hauteur et
+   défile en elle-même, jamais sous quatre entrées ; si la fenêtre est trop basse même ainsi, toute la barre
+   défile. Les entrées principales ne bougent ni en hauteur ni en largeur d'un onglet à l'autre. */
+.plein .gx-n > * { flex: none; }
+.plein .gx-n > .gx-sl { flex: 0 1 auto; min-height: calc(var(--k-lignes, 4) * 28px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--b2) transparent; }
+/* Tiroir du téléphone : même règle, ses entrées gardent leurs 38 px et la liste défile. */
+.plein .k-tel .gc-tn nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.plein .k-tel .gc-tn > *, .plein .k-tel .gc-tn nav > * { flex: none; }
+.plein .k-tel .gc-tn > nav { flex: 1 1 auto; }
+.plein .gx-pn { overflow-y: auto; scrollbar-gutter: stable; }
+.plein .gx-pn > .ct { flex: none; }
+.plein .gx-sr[aria-disabled="true"] { opacity: .6; }
+.plein .k-compte { position: relative; display: inline-flex; }
+.plein .gx-org { cursor: pointer; border: 0; background: none; padding: 0; color: inherit; }
+.k-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; min-width: 220px; padding: 6px; border: 1px solid var(--b2); border-radius: 8px; background: var(--n2); box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.k-menu header { padding: 8px 10px 10px; border-bottom: 1px solid var(--b1); margin-bottom: 4px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.k-menu header b { font: 500 13px var(--sans); color: var(--t1); }
+.k-menu header span { font: 400 12px var(--sans); color: var(--t3); }
+.k-menu button { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--t2); font: 400 13px var(--sans); text-align: left; }
+.k-menu button:hover { background: var(--n3); color: var(--t1); }
+
+/* Tiroirs et voiles : au-dessus de la page, pas du cadre 1440×900 */
+.plein .vl { position: fixed; }
+.plein .ti { position: fixed; max-width: 100vw; }
+.plein .ti-c { overflow-y: auto; }
+
+/* Connexion et inscription */
+.plein .gs { width: 100%; height: 100%; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); }
+.plein .gs-c { max-width: calc(100% - 64px); margin-left: clamp(32px, 15%, 88px); }
+.plein .gs-m:hover:not(:disabled) { border-color: #4A4A4A; background: #2A2A2A; }
+.plein .gs-in { gap: 6px; }
+.plein .gs-in:focus-within { border-color: #5E5E5E; }
+.plein .gs-in input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: #EDEDED; font: 400 14px var(--sans); }
+.plein .gs-in input::placeholder { color: #6B6B6B; }
+.plein .gs-ch + .gs-ch { margin-top: 14px; }
+.k-err { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 0; padding: 10px 12px; border: 1px solid rgba(229,72,77,.35); border-radius: 6px; background: rgba(229,72,77,.08); color: #FF9592; font: 400 13px/1.45 var(--sans); }
+.k-err svg.lucide { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+.k-ok { color: var(--t3); font: 400 13px/1.45 var(--sans); }
+@media (max-width: 900px) {
+  .plein .gs { grid-template-columns: minmax(0, 1fr); }
+  .plein .gs-d { display: none; }
+}
+
+/* Connexion et inscription au cadre du site public (components/Entree.tsx, styles du site) :
+   la page défile (console.css fige html/body à la hauteur de l'écran), le formulaire de la console
+   s'aligne comme celui de la maquette (colonne), et les états interactifs que la maquette n'avait pas. */
+html:has(.au), body:has(.au) { height: auto; overflow-y: auto; background: #000; }
+.au-c form { display: flex; flex-direction: column; }
+.au-c form > div + div:not(.au-ch) { margin-top: 14px; }
+.au button:disabled { cursor: not-allowed; opacity: .5; }
+.au :focus-visible { outline: 2px solid #A3B1FF; outline-offset: 2px; border-radius: 4px; }
+.au-in:focus-within :focus-visible { outline: 0; }
+
+/* Chargement : barres « squelette » de la planche si présentes, sinon un simple pouls */
+.k-pouls { animation: k-pouls 1.4s ease-in-out infinite; }
+@keyframes k-pouls { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .k-pouls { animation: none; } }
+
+/* Lot 3 : déroulé d'une exécution — défile, revient à la ligne, suit la fin tant qu'on n'est pas remonté */
+.plein .gb-log { max-height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.plein .ti .gb-frise { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.plein .ti .gb-et { padding: 8px 10px; gap: 8px; }
+.plein .ti .gb-log { flex: none; min-height: 160px; }
+/* Texte explicatif présenté dans un cadre de commande (ce n'est pas une commande : police courante) */
+.plein .cmd.k-prose { font-family: var(--sans); font-size: 12.5px; line-height: 1.55; color: var(--t2); gap: 4px; }
+
+/* Partie B : case « J'ai vérifié ce montant » dans le tiroir (la vraie case est cachée sous celle de la planche). */
+.plein .av-b label { position: relative; }
+.plein .av-b label.k-coche { cursor: pointer; }
+.plein .av-b .k-cache { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.plein .av-b .cb:not(.on) { background: none; border: 1px solid var(--b2); }
+.plein .av-b label:focus-within .cb { outline: 2px solid var(--bleu-t); outline-offset: 2px; }
+
+/* Déroulé d'une action métier (lot 4) : sortie d'erreur, commande lancée, arrêt et fin. */
+.plein .gb-log .dr-err { color: var(--ambre); }
+.plein .gb-log .dr-deb { color: var(--t3); }
+.plein .gb-log .dr-fin { color: var(--t2); }
+
+/* ── Cadre (partie A) : boutons de la barre du haut, menus, palette, menu réduit, téléphone ── */
+.plein button.gx-sr { cursor: pointer; background: none; text-align: left; }
+.plein button.gx-sr:hover { border-color: var(--t5); color: var(--t3); }
+.plein button.gx-ic { cursor: pointer; background: none; padding: 0; }
+.plein button.gx-ic:hover, .plein .gx-ic[aria-expanded="true"] { color: var(--t1); border-color: var(--t5); }
+.plein .gx-hd > a:hover { color: var(--t1); }
+.k-menu-g { display: block; padding: 8px 10px 4px; font: 500 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--t4); }
+.k-menu-s { display: block; height: 1px; margin: 4px 0; background: var(--b1); }
+.k-menu .k-menu-ok { margin-left: auto; color: var(--t3); }
+.k-menu .k-kbd { margin-left: auto; font: 400 11px var(--mono); color: var(--t4); border: 1px solid var(--b2); border-radius: 4px; padding: 1px 5px; }
+.k-pop { min-width: 320px; }
+.k-pop-l, .k-pop-b { display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: 6px; color: var(--t2); font: 400 13px var(--sans); }
+.k-pop-b { align-items: center; height: 32px; padding: 0 10px; }
+.k-pop-b svg.lucide { width: 15px; height: 15px; }
+.k-pop-l .d { margin-top: 5px; }
+.k-pop-l span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.k-pop-l b { font: 500 13px var(--sans); color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-pop-l small { font: 400 12px var(--sans); color: var(--t3); }
+a.k-pop-l:hover, .k-pop-b:hover { background: var(--n3); color: var(--t1); }
+.k-pop-p { display: block; padding: 8px 10px 4px; font: 400 12.5px var(--sans); color: var(--t1); text-decoration: underline !important; text-underline-offset: 3px; text-align: right; }
+.k-ta { width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); color: var(--t1); font: 400 13px/1.5 var(--sans); outline: 0; }
+.k-ta:focus { border-color: var(--k-focus); }
+.plein .mo, .plein .vl { position: fixed; }
+.plein .mo { z-index: 30; } .plein .vl { z-index: 29; }
+.plein .mo.ga-pal { top: 96px; max-width: calc(100vw - 32px); }
+.k-pal-in { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: 400 16px var(--sans); }
+.k-pal-in::placeholder { color: var(--t4); }
+.plein .ga-pc2 { overflow-y: auto; max-height: min(520px, calc(100vh - 220px)); }
+.plein .ga-pr2 { cursor: pointer; }
+.plein .ga-pr2 .en { flex: none; }
+.k-pal-vide { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 13px; }
+.plein .gx-nb a { cursor: pointer; }
+
+/* Menu réduit : seules les icônes restent. « .k-menu-reduit » est posé sur <html> avant la première peinture
+   (lib/theme-script.ts) : la barre ne saute pas de 232 à 60 px à l'arrivée de la page. */
+.plein :is(.gx.k-reduit, .k-menu-reduit .gx) { grid-template-columns: 60px minmax(0, 1fr); }
+:is(.gx.k-reduit, .k-menu-reduit .gx) .gx-n { padding-left: 10px; padding-right: 8px; }
+:is(.gx.k-reduit, .k-menu-reduit .gx) .gx-n a > span, :is(.gx.k-reduit, .k-menu-reduit .gx) .gx-n .gx-c, :is(.gx.k-reduit, .k-menu-reduit .gx) .gx-g, :is(.gx.k-reduit, .k-menu-reduit .gx) .gx-sl, :is(.gx.k-reduit, .k-menu-reduit .gx) .gx-pj .pf-lg, :is(.gx.k-reduit, .k-menu-reduit .gx) .gx-pj .logo { display: none; }
+:is(.gx.k-reduit, .k-menu-reduit .gx) .gx-n a { justify-content: center; padding: 0; }
+:is(.gx.k-reduit, .k-menu-reduit .gx) .gx-g { display: block; height: 14px; padding: 0; font-size: 0; }
+:is(.gx.k-reduit, .k-menu-reduit .gx) .gx-lg { width: auto; }
+:is(.gx.k-reduit, .k-menu-reduit .gx) .gx-lg b { display: none; }
+
+/* La console au téléphone (≤ 600 px) : planche « T: » */
+.plein .k-tel { width: 100%; height: 100%; }
+.plein .k-tel .ctt { overflow-y: auto; }
+.k-nu { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.cth > .k-nu svg.lucide { width: 20px; height: 20px; color: var(--t2); }
+.cth > button.cth-f { justify-content: flex-start; text-align: left; }
+.gc-tn-h > .k-nu svg.lucide { width: 20px; height: 20px; color: var(--t3); }
+.plein .k-tel .gc-tn { position: fixed; z-index: 30; padding-top: 12px; }
+.plein .k-tel .vl { z-index: 29; }
+.k-brut { display: contents; }
+.k-toast { position: fixed; right: 24px; bottom: 24px; z-index: 40; margin: 0; max-width: 420px; align-items: center; }
+/* Formules : avis (fin d'essai), même place que le toast d'erreur, ton neutre. */
+.k-toast.k-avis { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n1); color: var(--t2); font: 400 13px/1.45 var(--sans); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.k-toast.k-avis > svg.lucide { width: 15px; height: 15px; flex: none; color: var(--bleu-t); }
+.k-toast.k-avis a { color: var(--bleu-t); }
+.k-toast-x { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: 2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--t3); cursor: pointer; }
+.k-toast-x:hover, .k-toast-x:focus-visible { background: var(--n3); color: var(--t1); }
+.k-toast-x > svg.lucide { width: 14px; height: 14px; }
+.k-savoir { margin: 8px 0 0 !important; max-width: 920px; line-height: 1.55; }
+.dp i.k-vide { background: var(--b2); }
+.plein tr.k-lien { cursor: pointer; }
+.plein tr.k-lien:hover td { background: var(--n2); }
+.plein .gx-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.plein .gx-l > .bt, .plein .gx-l > a.bt { flex: none; }
+.pf-ic { display: inline-grid; place-items: center; vertical-align: -2px; color: var(--t3); }
+.ech .pf-ic svg.lucide { width: 100%; height: 100%; }
+.gx-tb td .pf-lg, .gx-n .pf-lg { margin-right: 7px; flex: none; opacity: .7; }
+.gx-n .gx-pj .pf-lg { margin-right: 0; }
+.k-pal-g { display: contents; }
+.plein .ti { z-index: 30; }
+.plein .ti-f .k-autre { margin-left: auto; }
+.k-tp { position: relative; }
+.plein .tp button:disabled { opacity: .45; cursor: default; }
+.plein .tp-g button:not(:disabled):hover, .plein .tp-b:not(:disabled):hover { background: var(--n2); color: var(--t1); }
+.k-tp-m { top: calc(100% + 6px); left: 0; right: auto; }
+.k-tp-m.d { left: auto; right: 0; min-width: 140px; }
+.k-rqb { position: relative; }
+.k-rqb .k-rq { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--t1); font: 400 13px var(--sans); }
+.k-tkm { position: relative; display: inline-flex; }
+.plein button.tk { cursor: pointer; font: inherit; }
+.plein .tk { color: inherit; }
+.plein button.tk { border: 0; }
+.gc-ck.k-ko > span { color: var(--rouge); }
+.plein tr.k-sel td { background: var(--n2); }
+.gc-cote .tb { table-layout: fixed; width: 100%; }
+.gc-cote .tb td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-cote .tb th:first-child { width: 42%; } .gc-cote .tb th:last-child { width: 26%; }
+.gc-3 .gc-kv > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-3 .gc-kv > span:last-child { flex: none; }
+.plein .k-tel .ctt > * { flex: none; }
+.k-contents { display: contents; }
+.plein .gc-fe { position: fixed; top: 12px; z-index: 30; }
+.plein .k-fe-c { overflow-y: auto; }
+.plein .gc-fe-t .ti-ht { display: flex; flex-direction: column; gap: 4px; }
+.plein .gc-fe-t .ti-ht > .t3 { display: none; }
+.plein .gc-fe-f .bt { flex: 1; }
+.k-env { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--t1); font: 500 13px var(--mono); appearance: none; }
+.plein .gs-c form { display: flex; flex-direction: column; }
+.plein .gs-c form .gs-b { align-self: stretch; }
+.plein .gs-in input.k-espace { flex: 0 1 auto; }
+.plein .gs-in .gs-suf { margin-left: 0; }
+
+/* Équipe (lot B) : écran d'attente de la personne invitée (code d'approbation lu au gestionnaire). */
+.ss-pl { min-height: 100vh; padding: 12vh 16px 32px; background: var(--n0); }
+.ss-at { max-width: 520px; margin: 0 auto; }
+.ss-at .pn-c { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.ss-code { font-size: 28px; letter-spacing: .2em; color: var(--t1); margin: 4px 0; }
+
+/* Lot D : bandeau de l'espace résilié, sur toutes les pages, sans bouton pour le fermer. */
+.k-toast.k-resil { left: 50%; right: auto; transform: translateX(-50%); max-width: min(680px, calc(100vw - 32px)); border-color: rgba(242,73,92,.45); }
+.k-toast.k-resil > svg.lucide { color: #FF7A85; }
+.k-toast.k-resil b { color: var(--t1); font-weight: 500; }
+@media (max-width: 720px) { .k-toast.k-resil { bottom: 12px; width: calc(100vw - 32px); max-width: none; } }
+
+/* Lot E : marque de l'espace (logo à la place du signe, « propulsé par Kantama » discret en bas du menu). */
+.k-logo { width: 22px; height: 22px; object-fit: contain; display: block; flex: none; }
+.gc-tn-m .k-logo { width: 20px; height: 20px; }
+.k-propulse { display: block; padding: 6px 8px 2px; font: 450 11px var(--sans); color: var(--t4); }
+.gc-tn .k-propulse { padding: 10px 12px; }
+:is(.gx.k-reduit, .k-menu-reduit .gx) .k-propulse { display: none; }
+/* Lot E : en-tête de marque sur la connexion d'un domaine personnalisé et sur l'arrivée. */
+.k-me { display: flex; flex-direction: column; gap: 4px; margin-bottom: 22px; }
+.k-me-l { display: inline-flex; align-items: center; gap: 10px; }
+.k-me-l .signe, .k-me-l .k-logo { width: 26px; height: 24px; }
+.k-me-l b { font: 560 17px var(--sans); color: var(--t1); }
+.k-me .k-propulse { padding: 0; }
+
+/* Lot G : validité de l'ordre (5 minutes, ou « en différé », signée) dans le tiroir, réglage de l'espace. */
+.hl-v { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--n3); border-radius: 8px; }
+.hl-v.on { border-color: rgba(123,142,255,.38); }
+.hl-vt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hl-vt svg { width: 15px; height: 15px; color: var(--t3); }
+.hl-v.on .hl-vt svg { color: var(--bleu-t); }
+.hl-vt b { font: 560 13px var(--sans); color: var(--t1); }
+.hl-vt .mono { margin-left: auto; font-size: 12px; }
+.hl-v p { margin: 0; font: 450 12px/1.5 var(--sans); }
+.hl-ch { display: flex; align-items: center; gap: 10px; margin-top: 2px; font: 450 12px var(--sans); color: var(--t2); }
+.hl-ch select, .gc-kv select { padding: 5px 8px; border: 1px solid var(--n3); border-radius: 6px; background: var(--n1); color: var(--t1); font: 450 12px var(--sans); }
+.ga-rc dd svg { width: 13px; height: 13px; vertical-align: -2px; color: var(--bleu-t); }
+
+/* Lot I : politique de l'agent dans le tiroir de l'ordre (verdict, politique jointe). */
+.po-n { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; font: 400 12px/1.5 var(--sans); color: var(--t3); }
+.po-n.ambre { color: var(--ambre); }
+.po-n svg.lucide { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+/* Lot J : tiroir de l'ordre — heure planifiée et étapes d'une procédure (pièces existantes : hl-v, pr). */
+.tp-pl { flex-wrap: wrap; align-items: flex-end; }
+.tp-pl label { display: flex; flex-direction: column; gap: 4px; }
+.tp-pl input[type="datetime-local"] { padding: 4px 8px; border: 1px solid var(--n3); border-radius: 6px; background: var(--n1); color: var(--t1); font: 450 12px var(--sans); }
+.tp-et { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; }
+.tp-et li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--n3); }
+.tp-et li:first-child { border-top: 0; }
+.tp-et li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 450 13px var(--sans); }
+.tp-n { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--n3); font: 500 12px var(--mono); color: var(--t2); }
+.tp-n.succeeded { border-color: var(--vert); color: var(--vert); }
+.tp-n.failed, .tp-n.refused { border-color: var(--rouge); color: var(--rouge); }
+.tp-n.skipped { opacity: .5; }
+.tp-pa { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--t2); overflow-wrap: anywhere; }
+/* Lot L : accès d'urgence — encadré du tiroir (rouge sobre, filet à gauche), bandeau pendant la durée, revue après coup. */
+.ur-b { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; padding: 10px 12px; border: 1px solid rgba(242,85,90,.4); border-left: 3px solid var(--rouge); border-radius: 6px; background: rgba(242,85,90,.06); color: var(--t1); font: 400 13px/1.5 var(--sans); }
+.ur-b p { margin: 0; color: var(--t2); }
+.ur-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ur-t b { white-space: nowrap; }
+.ur-t svg.lucide { width: 15px; height: 15px; color: var(--rouge); flex: none; }
+.ur-t span { color: var(--t3); }
+.ur-b .ur-j { color: var(--t1); overflow-wrap: anywhere; }
+.ur-d { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; font-size: 12px; }
+.ur-d dt { color: var(--t3); }
+.ur-d dd { margin: 0; color: var(--t2); }
+.ur-f { display: flex; flex-direction: column; gap: 6px; }
+.ur-b label, .ur-f label { font: 500 12px var(--sans); color: var(--t2); }
+.ur-b textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--n3); border-radius: 6px; background: var(--n1); color: var(--t1); font: 400 13px/1.45 var(--sans); resize: vertical; }
+.ur-a { display: flex; justify-content: flex-end; gap: 8px; }
+.ur-o { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; flex-wrap: wrap; }
+.ur-r { display: flex; gap: 6px; align-items: flex-start; color: var(--t2); font-size: 12px; }
+.ur-r svg.lucide { width: 14px; height: 14px; flex: none; margin-top: 2px; color: var(--vert); }
+.bt.rouge { background: var(--rouge); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+.bt.rouge:disabled, .bt.rouge[disabled] { opacity: .5; }
+/* En haut du panneau principal, à gauche : il ne recouvre ni la barre latérale ni le tiroir de l'ordre (480 px à droite). */
+.k-toast.k-urgence { top: 12px; bottom: auto; left: 252px; right: auto; transform: none; max-width: min(680px, calc(100vw - 252px - 500px)); border-color: rgba(242,85,90,.55); border-left: 3px solid var(--rouge); }
+@media (max-width: 1240px) { .k-toast.k-urgence { left: 16px; right: 16px; max-width: none; } }
+.k-toast.k-urgence > svg.lucide { color: var(--rouge); }
+.k-toast.k-urgence.relire { border-color: var(--b2); border-left-color: var(--ambre); }
+.k-toast.k-urgence.relire > svg.lucide { color: var(--ambre); }
+/* Lot L : écran Revue des accès (pièces existantes : k-section, tableaux de l'écran Membres). */
+.ra-m { display: flex; flex-direction: column; gap: 0; margin: 0 0 18px; border: 1px solid var(--n3); border-radius: 8px; }
+.ra-m > header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--n3); font: 560 13px var(--sans); color: var(--t1); }
+.ra-m > header .t3 { font-weight: 400; }
+.ra-l { display: grid; grid-template-columns: 130px minmax(0, 1fr) minmax(240px, max-content); gap: 4px 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--n3); font: 400 13px/1.45 var(--sans); color: var(--t2); }
+.ra-l:first-of-type { border-top: 0; }
+.ra-l .ra-g { font: 500 12px var(--sans); color: var(--t3); }
+.ra-l .ra-s { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.ra-l .ra-s span { padding: 0 6px; border-radius: 4px; background: rgba(229,169,59,.12); color: var(--ambre); font-size: 11px; }
+.ra-l .ra-d { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; text-align: right; }
+.ra-l .ra-d > span { display: block; }
+.ra-l .ra-ok { color: var(--vert); font-size: 12px; }
+.ra-l .ra-ko { color: var(--rouge); font-size: 12px; }
+.ra-reg { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.ra-reg label { display: flex; flex-direction: column; gap: 4px; font: 500 12px var(--sans); color: var(--t2); }
+.ra-reg input { width: 90px; padding: 4px 8px; border: 1px solid var(--n3); border-radius: 6px; background: var(--n1); color: var(--t1); font: 450 13px var(--sans); }
+@media (max-width: 700px) { .ra-l { grid-template-columns: minmax(0, 1fr); } .ra-l .ra-d { justify-content: flex-start; } }
+
+/* ── Coupures (outils/coupures_navigateur.mjs) ──────────────────────────────────────────────────────────────
+   La planche est un cadre figé de 1440 × 900 : ses blocs « remplir » (flex: 1 ; min-height: 0) s'y partagent la
+   hauteur, et les cartes (.pn, overflow: hidden pour leurs coins) rognent ce qui dépasse. Dans la console, la page
+   DÉFILE (.gx-pn) : chaque bloc garde au moins la hauteur de son contenu (il ne rétrécit plus, flex-basis auto)
+   et grandit encore pour remplir l'écran quand la page est courte. Seuls les écrans « pleine hauteur »
+   (canevas, journaux : .k-haut) gardent leur zone qui défile en elle-même, jamais sous 520 px. */
+.plein :is(.gx-ct, .ctt) :is(.pn, .gb-pl, .gb-fill, .gb-g2, .gb-g2e, .gb-g3, .gb-g3b, .gb-col, .gc-grow, .gc-col, .gc-2c, .gc-2e, .gc-3, .kpis) { flex-shrink: 0; flex-basis: auto; }
+.plein .gx-pn > .ct:has(> .k-haut) { height: auto; min-height: 100%; }
+.plein :is(.gx-ct, .ctt) .ar.k-haut, .plein :is(.gx-ct, .ctt) .lj.k-haut { flex: 1 1 0; min-height: 520px; }
+/* Cartes de chiffres : hauteur de la planche comme minimum, pas comme plafond (une note sur deux lignes). */
+.plein .kpi { height: auto; min-height: 108px; }
+/* Un tableau plus large que sa carte défile dans la carte au lieu d'être rogné à droite. */
+.plein .pn > .pn-c:has(table), .plein .gx-kt { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--b2) transparent; }
+/* Bloc de code (commande, extrait de compose) : défile en largeur, jamais rogné. */
+.plein .gb-code { overflow-x: auto; scrollbar-width: thin; }
+/* Contrôles segmentés : chaque choix sur une ligne, et la rangée passe à la ligne plutôt que de déborder. */
+.plein .seg { flex-wrap: wrap; max-width: 100%; }
+.plein .seg button { white-space: nowrap; }
+/* Activité : le détail d'un évènement passe à la ligne dans sa colonne au lieu d'élargir la rangée. */
+.plein .gc-ev { grid-template-columns: 48px 22px minmax(0, 1fr) fit-content(45%) 92px; height: auto; min-height: 38px; padding: 6px 0; }
+.plein .gc-ev .gc-evm { min-width: 0; white-space: normal; flex-wrap: wrap; overflow-wrap: anywhere; line-height: 1.4; }
+/* En-tête de carte : une ligne dans une carte large (même hauteur que la planche), plusieurs dans une carte étroite. */
+.plein .pn-t { height: auto; min-height: 36px; flex-wrap: wrap; white-space: normal; row-gap: 2px; padding-top: 6px; padding-bottom: 6px; }
+.plein .kpi-l { white-space: normal; }
+/* Lignes « clé : valeur » : hauteur de la planche comme minimum ; la valeur passe à la ligne si elle est longue. */
+.plein .pr > div { height: auto; min-height: 32px; gap: 4px 12px; flex-wrap: wrap; padding: 4px 0; }
+.plein .pr dd { flex-wrap: wrap; overflow-wrap: anywhere; }
+/* Étapes signées (essai de restauration…) : identifiants et images longs coupés au caractère, jamais rognés. */
+.plein .gb-pas li > * { min-width: 0; overflow-wrap: anywhere; }
+/* Zone sensible : le bouton passe sous le texte quand la carte est étroite. */
+.plein .gb-zr { flex-wrap: wrap; }
+.plein .gb-zr > div { min-width: min(220px, 100%); }
+
+/* ── Téléphone (.k-tel) : les grilles de l'ordinateur passent sur une colonne, les rangées passent à la ligne. ── */
+.plein .k-tel .ctt :is(.gb-g2, .gb-g2e, .gb-g3, .gb-g3b, .gc-2c, .gc-2e, .gc-3, .g3, .gx-2, .ar, .lj, .gc-ald) { grid-template-columns: minmax(0, 1fr); }
+.plein .k-tel .ctt .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.plein .k-tel .ctt :is(.tt, .tt-d, .tp, .vr-out, .gc-bts, .dv-et, .dv-ac) { flex-wrap: wrap; }
+.plein .k-tel .ctt .tt { align-items: flex-start; }
+.plein .k-tel .ctt .tt > * { min-width: 0; max-width: 100%; }
+.plein .k-tel .ctt .gc-ald { padding-left: 0; }
+.plein .k-tel .ctt .gc-al { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+.plein .k-tel .ctt .gc-al > * { min-width: 0; justify-self: start; max-width: 100%; }
+.plein .k-tel .ctt .ar.k-haut, .plein .k-tel .ctt .lj.k-haut { flex: none; min-height: 0; }
+.plein .k-tel .ctt .ar .cv { height: 440px; }
+.plein .k-tel .ctt .lj-t { max-height: 70vh; overflow: auto; }
+.plein .k-tel .ctt .in-f { height: auto; min-height: 34px; overflow-wrap: anywhere; padding-top: 6px; padding-bottom: 6px; }
+/* Corps de carte : comme les blocs de la page, jamais plus petit que son contenu (une carte à deux corps
+   partageait sa hauteur entre eux et rognait le second). */
+.plein :is(.gx-ct, .ctt) .pn > .pn-c { flex-shrink: 0; flex-basis: auto; }
+/* Commandes du canevas (zoom, légende) : jamais tassées ; la légende passe au-dessus quand le cadre est étroit. */
+.plein .cv-o { flex-wrap: wrap-reverse; gap: 8px 16px; }
+.plein .cv-z { flex: none; }
+.plein .cv-l { flex-wrap: wrap; gap: 4px 16px; }
+/* Téléphone : rangées d'alerte et du fil du projet sur deux lignes, sources de l'assistant en colonne,
+   tableau des erreurs à sa largeur lisible (il défile dans sa carte). */
+.plein .k-tel .ctt .gc-al .gc-ala { grid-column: 1 / -1; flex-wrap: wrap; }
+.plein .k-tel .ctt .gb-fe { grid-template-columns: 44px 22px minmax(0, 1fr) auto; height: auto; min-height: 36px; row-gap: 2px; padding: 6px 0; }
+.plein .k-tel .ctt .gb-fe > :nth-child(4) { grid-column: 3 / 5; grid-row: 2; min-width: 0; }
+.plein .k-tel .ctt .gb-fe > .gb-fh { grid-column: 4; grid-row: 1; }
+.plein .k-tel .ctt .ga-srcs { grid-template-columns: minmax(0, 1fr); }
+.plein .k-tel .ctt .er-t { table-layout: auto; }
+.plein .k-tel .ctt .er-t td:first-child { min-width: 220px; }
+
+/* ── Squelettes (chargement) ─────────────────────────────────────────────────────────────────────────────────
+   Chaque attente a la taille et la place de son contenu : une entrée de sous-liste du menu (27 px, comme une vraie),
+   un panneau en attente (.k-attente), un texte « fantôme » qui passe à la ligne comme le texte qu'il annonce. */
+.gx-sl .k-sl-at { display: flex; align-items: center; height: 27px; padding: 0 8px; flex: none; }
+.gx-sl .k-sl-at i { display: block; width: 62%; height: 9px; border-radius: 3px; background: var(--n3); }
+.k-fantome { color: transparent !important; border-radius: 4px; background: var(--n2); -webkit-box-decoration-break: clone; box-decoration-break: clone; user-select: none; }
+.k-fantome * { color: transparent !important; visibility: hidden; }
+/* Session en lecture (components/session.tsx, rendue par le serveur avant la largeur connue) : au téléphone, la
+   barre compacte et le contenu pleine largeur du cadre « T: », pas la barre latérale de l'ordinateur. */
+@media (max-width: 600px) {
+  .plein .gx[aria-busy="true"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr); }
+  .plein .gx[aria-busy="true"] > .gx-h { border-bottom: 1px solid var(--b1); }
+  .plein .gx[aria-busy="true"] > .gx-n { display: none; }
+  .plein .gx[aria-busy="true"] > .gx-m { padding: 12px 16px 24px; }
+  .plein .gx[aria-busy="true"] .gx-pn { border: 0; border-radius: 6px; background: var(--n1); }
+}
+
+/* Lot N8 : contenu joint d'un core.config.apply, relu dans le tiroir avant de signer. */
+.k-cfg-tiroir { margin: 0; padding: 10px 12px; border: 1px solid var(--b1); border-radius: 6px; background: var(--n0); color: var(--t2);
+  font: 400 11.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
+
+/* Vue d'ensemble : ses blocs sont posés directement dans .gx-pn (pas dans un .ct). Ils rétrécissaient pour tenir
+   dans l'écran, et le tableau des projets (overflow caché) n'en montrait que deux. Ils gardent leur hauteur,
+   la page défile, avec une marge sous le dernier bloc. */
+.plein .gx-pn > :not(.ct), .plein .gx-pn > .k-brut > *, .plein .gx-p > * { flex-shrink: 0; }
+.plein .gx-pn > .k-brut::after { content: ""; display: block; flex: none; height: calc(16px + env(safe-area-inset-bottom, 0px)); }
+
+/* Sauvegardes : un nom de commande dans un encadré de comparaison reste en chasse fixe (.gb-cmp span fixe la police). */
+.gb-cmp span .mono { font-family: var(--mono); font-size: 11.5px; color: var(--t2); }

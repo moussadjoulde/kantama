@@ -1,0 +1,39 @@
+/* Écran « Politiques » (lot I) : pièces des réglages (panneaux, tableaux, états), sans maquette. */
+.po-t td { vertical-align: top; white-space: normal; }
+.po-t td:first-child { min-width: 220px; }
+.po-maj { display: block; margin-top: 4px; font: 400 12px var(--sans); color: #FF9830; }
+.po-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.po-l li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font: 400 13px var(--sans); }
+.po-l li b { font: 500 13px var(--mono); color: var(--t1); }
+.po-lever { margin-left: auto; }
+.po-e td { vertical-align: middle; white-space: nowrap; }
+.po-e select, .po-e input[type="time"], .pn-d select { height: 30px; padding: 0 8px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); color: var(--t1); font: 400 13px var(--sans); }
+.po-j { display: flex; flex-wrap: wrap; gap: 4px; }
+.po-j label { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid var(--b2); border-radius: 6px; font: 400 12px var(--sans); color: var(--t3); cursor: pointer; }
+.po-j label.on { color: var(--t1); border-color: var(--bleu-t); }
+.po-j input { margin: 0; }
+.po-tz { max-width: 360px; margin-bottom: 12px; }
+.po-tz .in-f input { width: 100%; border: 0; background: none; color: inherit; font: inherit; outline: none; }
+.po-cmp { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--b2); border-radius: 8px; }
+.po-cmp.ambre { border-color: rgba(255,152,48,.5); }
+.po-fr { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.po-fr-l { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; }
+.po-fr-r { position: relative; height: 10px; border-radius: 5px; background: var(--n2, rgba(127,127,127,.15)); overflow: hidden; }
+.po-fr-r i { position: absolute; top: 0; bottom: 0; background: #F2495C; opacity: .85; }
+.po-fr-r b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--t1); }
+.po-fr-j > div { display: grid; grid-template-columns: repeat(14, 1fr); font: 400 10px var(--mono); color: var(--t4); }
+@media (max-width: 720px) {
+  [data-maintenant] .pn-t, [data-gel] .pn-t, [data-calendrier] .pn-t, [data-politique-agent] .pn-t { flex-wrap: wrap; height: auto; min-height: 40px; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
+  [data-maintenant] .pn-d, [data-gel] .pn-d, [data-calendrier] .pn-d, [data-politique-agent] .pn-d { white-space: normal; flex-basis: 100%; margin-left: 0; }
+  .po-t td:first-child { min-width: 0; }
+  .po-e td { white-space: normal; }
+  .po-fr-l { grid-template-columns: 72px 1fr; }
+}
+/* Lot L : section d'urgence de la politique. */
+.po-ur { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+.po-ur p { margin: 0; font-size: 12.5px; }
+.po-ur-c { display: flex; align-items: center; gap: 8px; font: 500 13px var(--sans); color: var(--t1); }
+.po-ur-g { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13px; }
+.po-ur-g > span:not(.t3) { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.po-ur-g label:not(.t3) { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); }
+.po-ur-g input[type="number"], .po-ur-g select { width: 120px; padding: 4px 8px; border: 1px solid var(--n3); border-radius: 6px; background: var(--n1); color: var(--t1); font: 450 13px var(--sans); }

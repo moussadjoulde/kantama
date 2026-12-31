@@ -1,0 +1,40 @@
+/* Lot 5 : sauvegardes, tâches planifiées, erreurs. Variables de kantama.css seulement (jamais de couleur en dur). */
+.sv-id { display: block; margin-top: 2px; font-size: 11px; }
+.sv-ic { width: 30px; padding: 0; justify-content: center; }
+.sv-ic svg.lucide { margin: 0; }
+.sv-t td { vertical-align: middle; }
+.sv-gr { padding: 4px 0 2px; }
+.sv-gr .gr-y { height: 150px; }
+.sv-gr svg { height: 150px; }
+.sv-vide { padding: 24px 0; font: 400 13px var(--sans); color: var(--t4); }
+
+/* Tâches planifiées */
+.tc-url { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--b2); border-radius: 8px; background: var(--n0); }
+.tc-url code { display: block; padding: 8px 10px; border-radius: 6px; background: var(--n2); font: 400 12.5px var(--mono); color: var(--t1); overflow-wrap: anywhere; }
+.tc-url span { font: 400 12.5px var(--sans); color: var(--t3); }
+.tc-url pre { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--n2); font: 400 12px/1.6 var(--mono); color: var(--t2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tc-sig { display: flex; gap: 3px; align-items: flex-end; height: 18px; }
+.tc-sig i { width: 6px; height: 14px; border-radius: 2px; background: var(--n3); }
+.tc-sig i.ok { background: var(--vert); } .tc-sig i.ko { background: var(--rouge); } .tc-sig i.de { background: var(--t4); height: 8px; }
+
+/* Erreurs */
+.er-dsn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.er-dsn code { flex: 1; min-width: 240px; padding: 8px 10px; border-radius: 6px; background: var(--n2); font: 400 12.5px var(--mono); color: var(--t1); overflow-wrap: anywhere; }
+.er-t td { vertical-align: top; }
+.er-t tr.er-l { cursor: pointer; }
+.er-t tr.er-l:hover td { background: var(--n2); }
+.er-ti { font: 500 13px var(--sans); color: var(--t1); overflow-wrap: anywhere; }
+.er-li { display: block; margin-top: 3px; font: 400 12px var(--mono); color: var(--t3); }
+.er-sp { display: flex; gap: 2px; align-items: flex-end; height: 22px; min-width: 96px; }
+.er-sp i { flex: 1; min-height: 2px; border-radius: 1px; background: var(--t4); }
+.er-sp i.vide { background: var(--n3); }
+.er-det { padding: 12px 14px; background: var(--n0); border-top: 1px solid var(--b1); }
+.er-pile { margin: 8px 0 0; padding: 0; list-style: none; font: 400 12px/1.7 var(--mono); color: var(--t3); }
+.er-pile li.app { color: var(--t1); }
+.er-bts { display: inline-flex; gap: 6px; }
+.er-ln { margin: 0 0 4px; overflow-wrap: anywhere; }
+.er-t { table-layout: fixed; width: 100%; }
+.er-t th:nth-child(1) { width: 38%; } .er-t th:nth-child(2) { width: 10%; } .er-t th:nth-child(3) { width: 14%; }
+.er-t th:nth-child(4), .er-t th:nth-child(5) { width: 13%; } .er-t th:nth-child(6) { width: 12%; }
+.er-t td { white-space: normal; overflow-wrap: anywhere; }
+.er-bts { flex-wrap: wrap; }

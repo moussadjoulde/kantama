@@ -1,0 +1,53 @@
+/* Page Agents : seulement ce que la planche n'avait pas besoin de rendre interactif. */
+.ag-saisie { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); }
+.ag-saisie:focus-within { border-color: var(--t4); }
+.ag-saisie input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: 500 15px var(--mono); letter-spacing: .04em; }
+.ag-saisie input::placeholder { color: var(--t5); }
+.ag-saisie.ok { border-color: color-mix(in srgb, var(--vert) 55%, transparent); }
+.ag-saisie.ko { border-color: color-mix(in srgb, var(--rouge) 60%, transparent); }
+.ag-conf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--b2); border-radius: 8px; background: var(--n0); font: 400 13px var(--sans); color: var(--t2); }
+.ag-conf b { flex: 1 1 260px; font-weight: 500; color: var(--t1); }
+.ag-act { display: inline-flex; gap: 6px; justify-content: flex-end; }
+.ag-vide { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 4px 6px; font: 400 13px/1.55 var(--sans); color: var(--t3); }
+.ag-vide b { font: 500 14px var(--sans); color: var(--t1); }
+
+/* Distribution publique de l'agent : version et liens de téléchargement sous la commande. */
+.ag-dist { margin: 10px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+.ag-dist a { color: var(--bleu-t); }
+/* Étape 2 : ce que fait la commande unique, puis l'installation manuelle repliée. */
+.ag-etapes { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 4px; line-height: 1.55; }
+.ag-manuel { margin-top: 14px; border-top: 1px solid var(--b1); padding-top: 10px; }
+.ag-manuel > summary { cursor: pointer; color: var(--t2); font-size: 13px; }
+.ag-manuel > summary:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; border-radius: 4px; }
+.ag-manuel[open] > summary { margin-bottom: 10px; }
+/* Assistant « Ajouter un serveur » : empreinte en 6 mots (en grand), hexadécimal en petit ; annonce pour lecteurs d'écran. */
+.ag-annonce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ag-pas { list-style: none; margin: 0; }
+.ag-mots { display: flex; flex-direction: column; gap: 6px; }
+.ag-mots ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+/* Les mots demandent plus de place que la saisie : colonne de gauche élargie. */
+.gc-cmp:has(.ag-mots) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.ag-mots li { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 6px 10px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); }
+.ag-mots li small { color: var(--t5); font: 500 11px var(--mono); }
+/* .gc-cmp b (38 px, sans retour) vise l'hexadécimal d'avant : les mots ont leur propre taille. */
+.gc-cmp .ag-mots li b { overflow: hidden; text-overflow: ellipsis; color: var(--t1); font: 600 16px var(--mono); letter-spacing: 0; white-space: nowrap; }
+.gc-cmp .ag-mots > span { display: block; font: 400 12px var(--mono); letter-spacing: .06em; }
+.ag-saisie-aide { display: block; margin-top: 4px; }
+@media (max-width: 420px) { .ag-mots ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ag-txt { display: inline; font-style: normal; line-height: 1.5; }
+.ag-txt code { font: 500 12.5px var(--mono); color: var(--t1); }
+@media (max-width: 760px) { .gc-cmp:has(.ag-mots) { grid-template-columns: minmax(0, 1fr); } }
+/* Téléphone et tablette étroite : une colonne ; les étapes deviennent une rangée de 6 pastilles reliées. */
+.ag-pas-m { display: none; }
+@media (max-width: 900px) {
+  .gc-enr, .gc-enr:has(.gc-cote) { grid-template-columns: minmax(0, 1fr); }
+  .gc-pas-l .ag-pas { display: flex; justify-content: space-between; padding: 14px 16px 4px; }
+  .ag-pas .gc-et { display: block; padding: 0; flex: 1; }
+  .ag-pas .gc-et > span { margin: 0 auto; position: relative; z-index: 1; }
+  .ag-pas .gc-et > div { display: none; }
+  .ag-pas .gc-et:not(:last-child)::after { left: calc(50% + 14px); right: calc(-50% + 14px); top: 14px; bottom: auto; border-left: 0; border-top: 1px solid var(--b2); }
+  .ag-pas-m { display: block; margin: 0; padding: 6px 16px 14px; text-align: center; font: 500 13px var(--sans); color: var(--t1); }
+}
+
+/* Version plus récente publiée (mise à jour signée de l'agent). */
+.ag-maj { margin-left: 8px; font-family: var(--sans); }

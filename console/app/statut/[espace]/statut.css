@@ -1,0 +1,59 @@
+/* Page de statut publique (lot 5), d'après docs/ecrans/site/statut.py, avec les seules variables de la
+   planche (kantama.css) : vert, ambre et rouge disent l'état de la production, jamais autre chose. */
+.st-page { height: 100%; overflow-y: auto; background: var(--n0); color: var(--t1); font-family: var(--sans); }
+.st-tete, .st-corps, .st-pied { width: min(920px, calc(100% - 32px)); margin: 0 auto; }
+.st-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 0 8px; }
+.st-marque { display: inline-flex; align-items: center; gap: 10px; }
+.st-marque .signe { width: 24px; height: 21px; }
+.st-marque b { font: 500 15px var(--sans); color: var(--t1); }
+.st-sur { font: 500 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--t4); }
+.st-corps { display: flex; flex-direction: column; gap: 36px; padding: 28px 0 40px; }
+
+.st-ban { display: flex; align-items: center; gap: 18px; padding: 24px 26px; border: 1px solid var(--b2); border-radius: 12px; background: var(--n1); }
+.st-ban.st-ok { border-color: color-mix(in srgb, var(--vert) 35%, var(--b2)); background: color-mix(in srgb, var(--vert) 6%, var(--n1)); }
+.st-ban.st-panne { border-color: color-mix(in srgb, var(--rouge) 45%, var(--b2)); background: color-mix(in srgb, var(--rouge) 7%, var(--n1)); }
+.st-ban > div { flex: 1; min-width: 0; }
+.st-ban h1 { margin: 0; font: 500 26px/1.25 var(--sans); letter-spacing: -.02em; color: var(--t1); }
+.st-ban p { margin: 6px 0 0; font: 400 14px var(--sans); color: var(--t3); }
+.st-pt { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--t4); }
+.st-ok .st-pt { background: var(--vert); box-shadow: 0 0 0 5px color-mix(in srgb, var(--vert) 18%, transparent); }
+.st-panne .st-pt { background: var(--rouge); box-shadow: 0 0 0 5px color-mix(in srgb, var(--rouge) 18%, transparent); }
+.st-inconnu .st-pt { background: var(--ambre); }
+
+.st-sec h2 { margin: 0 0 14px; font: 500 18px var(--sans); color: var(--t1); }
+.st-sec h2 span { font-weight: 400; color: var(--t4); }
+.st-cs { display: flex; flex-direction: column; border: 1px solid var(--b2); border-radius: 12px; overflow: hidden; }
+.st-c { padding: 18px 20px; border-bottom: 1px solid var(--b1); background: var(--n1); }
+.st-c:last-child { border-bottom: 0; }
+.st-ch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.st-ch b { font: 500 15px var(--sans); color: var(--t1); }
+.st-etat { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 500 13px var(--sans); }
+.st-etat svg.lucide { width: 15px; height: 15px; }
+.st-etat.st-ok { color: var(--vert); } .st-etat.st-panne { color: var(--rouge); } .st-etat.st-inconnu { color: var(--t3); }
+.st-b { display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: 2px; height: 32px; }
+.st-b i { border-radius: 2px; background: var(--n3); }
+.st-b i.ok { background: var(--vert); opacity: .85; } .st-b i.a { background: var(--ambre); } .st-b i.r { background: var(--rouge); }
+.st-cp { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font: 400 12px var(--sans); color: var(--t4); }
+.st-pc { color: var(--t2); }
+.st-leg { display: flex; flex-wrap: wrap; gap: 18px; margin-top: -20px; font: 400 12.5px var(--sans); color: var(--t3); }
+.st-leg span { display: inline-flex; align-items: center; gap: 7px; }
+.st-leg i { width: 10px; height: 10px; border-radius: 2px; background: var(--n3); }
+.st-leg i.ok { background: var(--vert); } .st-leg i.a { background: var(--ambre); } .st-leg i.r { background: var(--rouge); }
+.st-vide { margin: 0; padding: 16px 0; font: 400 14px var(--sans); color: var(--t3); }
+
+.st-is { display: flex; flex-direction: column; }
+.st-i { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--b1); }
+.st-id { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.st-id time { font: 500 13px var(--mono); color: var(--t1); }
+.st-g { height: 22px; padding: 0 9px; border: 1px solid var(--b2); border-radius: 999px; font: 500 12px/20px var(--sans); color: var(--t3); }
+.st-g.st-g-cours { border-color: color-mix(in srgb, var(--rouge) 50%, transparent); color: var(--rouge); }
+.st-i h3 { margin: 0 0 6px; font: 500 16px/1.35 var(--sans); color: var(--t1); }
+.st-i p { margin: 0; font: 400 14px/1.6 var(--sans); color: var(--t2); }
+.st-pied { padding: 0 0 32px; font: 400 12px var(--sans); color: var(--t4); }
+
+@media (max-width: 720px) {
+  .st-ban { flex-wrap: wrap; padding: 18px; } .st-ban h1 { font-size: 21px; }
+  .st-b { gap: 1px; height: 26px; }
+  .st-i { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .st-id { flex-direction: row; align-items: center; }
+}

@@ -1,0 +1,21 @@
+# Base de développement et de test du serveur central.
+#   docker compose -p kantama -f serveur/docker-compose.yml up -d
+# Toujours viser 127.0.0.1 (pas « localhost » : IPv6 sous Windows).
+services:
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kantama
+      POSTGRES_PASSWORD: kantama
+      POSTGRES_DB: kantama
+    ports:
+      - "127.0.0.1:5510:5432"
+    volumes:
+      - kantama-base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kantama"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  kantama-base:

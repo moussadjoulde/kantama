@@ -1,0 +1,60 @@
+/* Back-office opérateur : pièces des écrans existants (titres, panneaux, tableaux), plus une barre d'onglets. */
+.op { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.op-attente { height: 240px; border-radius: 8px; }
+.op-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; border-bottom: 1px solid var(--b1); padding-bottom: 8px; }
+.op-nav-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.op-nav-t { color: var(--t4); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+.op-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; color: var(--t2); text-decoration: none; font-size: 13px; }
+.op-nav a:hover { color: var(--t1); background: var(--n3); }
+.op-nav a.on { color: var(--t1); background: var(--n3); }
+.op-nav a svg { width: 14px; height: 14px; }
+.op-aveugle { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--t3); font-size: 12px; line-height: 1.5; }
+.op-aveugle svg { flex: none; width: 14px; height: 14px; margin-top: 2px; }
+.op-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.op-tuile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--b1); border-radius: 8px; background: var(--n1); min-width: 0; }
+.op-tuile b { font-size: 24px; font-weight: 560; color: var(--t1); font-variant-numeric: tabular-nums; }
+.op-tuile span { color: var(--t3); font-size: 12px; }
+.op-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.op-recherche { display: flex; gap: 8px; align-items: center; max-width: 420px; }
+.op-recherche input { flex: 1; min-width: 0; }
+.op-def { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; font-size: 13px; }
+.op-def dt { color: var(--t3); }
+.op-def dd { margin: 0; color: var(--t1); min-width: 0; overflow-wrap: anywhere; }
+.op-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.op-champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.op-champ label { color: var(--t3); font-size: 12px; }
+.op-ok { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--t2); }
+.op-defile { overflow-x: auto; }
+.op-vide { color: var(--t3); padding: 12px 0; margin: 0; }
+/* V2 : formulaire des droits (groupés), lien discret, onglets de section. */
+.op-droits { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.op-groupe { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--b1); border-radius: 8px; min-width: 0; }
+.op-groupe legend { padding: 0 4px; color: var(--t2); font-size: 12px; }
+.op-droit { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 4px 8px; align-items: center; }
+.op-droit label { color: var(--t2); font-size: 13px; min-width: 0; }
+.op-droit > span { grid-column: 1 / -1; font-size: 11px; }
+.op-droit select, .op-droit .in-f { width: 100%; min-width: 0; }
+.op-lien { padding: 0; border: 0; background: none; color: var(--t3); font: inherit; text-decoration: underline; cursor: pointer; }
+.op-lien:hover { color: var(--t1); }
+.op-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.op-ligne > .op-champ { min-width: 140px; }
+.op-formulaire { display: flex; flex-direction: column; gap: 12px; }
+.op-code { padding: 10px 12px; border: 1px solid var(--b1); border-radius: 8px; background: var(--n3); overflow-wrap: anywhere; }
+/* V3 : étiquettes, filtres, notes, zone irréversible, onglets de la fiche. */
+.op-etiquettes { display: flex; flex-wrap: wrap; gap: 6px; }
+.op-etiquette { padding: 2px 8px; border: 1px solid var(--b1); border-radius: 999px; font-size: 12px; color: var(--t2); }
+.op-filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.op-filtres .op-champ { min-width: 120px; }
+.op-note { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--b1); }
+.op-note:last-child { border-bottom: 0; }
+.op-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.op-texte { width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid var(--b1); border-radius: 6px; background: var(--n1); color: var(--t1); font: inherit; resize: vertical; }
+.op-danger { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--b1); border-radius: 8px; }
+.op-danger h3 { margin: 0; font-size: 13px; font-weight: 560; color: var(--t1); }
+.op-resume { font-size: 11px; color: var(--t3); max-width: 420px; overflow-wrap: anywhere; }
+.op-onglets { display: flex; flex-wrap: wrap; gap: 4px; }
+.op-onglets button { padding: 6px 10px; border: 1px solid var(--b1); border-radius: 6px; background: none; color: var(--t2); font: inherit; font-size: 13px; cursor: pointer; }
+.op-onglets button[aria-selected="true"] { color: var(--t1); background: var(--n3); }
+
+/* Documentation : message d'un signalement (texte libre du lecteur, retours à la ligne gardés). */
+.op-msg { min-width: 240px; max-width: 520px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }

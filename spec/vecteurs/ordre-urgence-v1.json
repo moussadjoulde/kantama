@@ -1,0 +1,430 @@
+{
+  "note": "Lot L : ordres d'urgence (champ signé « emergency » {reason, not_before}). Défi = SHA-256(\"kantama/ordre/v1\" ‖ 0x00 ‖ octets). La politique de l'agent (politique.json) gèle la production et prévoit l'urgence : deux gestionnaires distincts, carence de 10 min, fenêtre de 15 min, gel franchissable. verdicts : décision de l'agent à l'instant « a » ; erreur vide = accepté (franchi : règles franchies, dites par le reçu signé) ; « urgence » = forme, carence, transport ; « politique » = la politique de l'agent ne le permet pas ; « gel » = refusé par le gel (ordre ordinaire). « ancien » : un agent d'avant le lot L refuse ces octets (décodage strict). Généré par serveur/outils/vecteurs_ordre_urgence.py ; seules les clés publiques des passkeys sont écrites.",
+  "agent": "4b92c1d0e5a70832",
+  "rp_id": "console.exemple.com",
+  "origin": "https://console.exemple.com",
+  "manifeste": "version: 1\nproject: {name: boutique, label: Boutique}\nenvironments: [production, preproduction]\nservices:\n  - {name: outil, kind: compose, compose: compose.yml}\nactions:\n  - id: cache.clear\n    label: Vider le cache\n    level: single\n    run: {service: outil, command: [clear]}\n",
+  "politique": {
+    "version": 1,
+    "timezone": "UTC",
+    "freezes": [
+      {
+        "env": "production",
+        "until": 1794386400,
+        "reason": "Campagne Tabaski",
+        "set_at": 1794296400,
+        "set_by_order": "ord_gel_vecteur_00001"
+      }
+    ],
+    "windows": [],
+    "rules": [],
+    "emergency": {
+      "envs": [
+        "production"
+      ],
+      "signers": 2,
+      "delay": 600,
+      "duration": 900,
+      "bypass": [
+        "freeze"
+      ]
+    },
+    "set_at": 1794292800,
+    "set_by_order": "ord_politique_vecteur_1"
+  },
+  "membres": [
+    {
+      "id": "usr_awa",
+      "name": "Awa",
+      "sign": [
+        "production",
+        "preproduction"
+      ],
+      "set_at": 1794213600
+    }
+  ],
+  "passkeys": [
+    {
+      "id": "F5PoUs_aVU8PN_AqDJ2A_g",
+      "alg": -7,
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgQtX7GHd5Ku6flwXWZ4NJ2VZ5ilh997lyvplC6HZ9b9s4ZS4XBsKz1KLwTzZqDHC_OceUNfYUYP_9ZLjS3Ue7Q",
+      "label": "PC du propriétaire"
+    },
+    {
+      "id": "zFWCiQU1IIRtZSCKAOEldQ",
+      "alg": -7,
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAER04MoH9zZi9mDcuiUdzwdc0QQRajXF5O7HLgRcr03Sq3MMdcjb47zaQp74A07tP6qKua9G_r-Rs69uCG97J1Bw",
+      "label": "Téléphone d'Awa",
+      "member": "usr_awa"
+    }
+  ],
+  "carence_s": 600,
+  "fenetre_s": 900,
+  "cas": [
+    {
+      "nom": "urgence",
+      "note": "deux gestionnaires distincts, justification signée : refusé pendant la carence, accepté ensuite malgré le gel, une seule fois",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+      "defi": "xYKYor2HJkW-cxgjx8NXM53P8lsHzIjnDsapFEMpOAE",
+      "urgence": {
+        "reason": "Paiements en panne depuis 14 h : correctif 1.4.2 à mettre en ligne",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoieFlLWW9yMkhKa1ctY3hnang4TlhNNTNQOGxzSHpJam5Ec2FwRkVNcE9BRSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEYCIQDYhkBBKuod_fVS2vZVez1pDLNplQW2sX43HazESg2VlgIhAPI6nEVyhAKiSJy3Owv63elsFZQbGu7TMan0WqNsOYTw"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoieFlLWW9yMkhKa1ctY3hnang4TlhNNTNQOGxzSHpJam5Ec2FwRkVNcE9BRSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCIFyp1G3xZ_sGQOX2olFUZj_kg4ipYyz9cZHBWGtaP57aAiANrqmFxAifXjMmlo6nsxbTqNWHPMWfRq_ONXvVry-8nQ"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300010,
+          "agent": "connexion",
+          "erreur": "urgence",
+          "franchi": null
+        },
+        {
+          "a": 1794300600,
+          "agent": "connexion",
+          "erreur": "",
+          "franchi": [
+            "freeze"
+          ]
+        },
+        {
+          "a": 1794300601,
+          "agent": "connexion",
+          "erreur": "rejeu",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "un_signataire",
+      "note": "une seule signature : refusé",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+      "defi": "Y3SaoEJX_I-_fwUX-jd3OPwpPFrNTujpCDwR3QUyLjo",
+      "urgence": {
+        "reason": "Paiements en panne depuis 14 h : correctif 1.4.2 à mettre en ligne",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWTNTYW9FSlhfSS1fZndVWC1qZDNPUHdwUEZyTlR1anBDRHdSM1FVeUxqbyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIQDjI69Mx0VEoZ73aKesGnHpvcOXVU8hw97VCDrDEEhr4wIgaG9GUufT7KGUKmmB7TnSZHt8-doE3-AnAu44eHmQBoQ"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300600,
+          "agent": "connexion",
+          "erreur": "signatures",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "justification_modifiee",
+      "note": "justification changée après la signature : les deux signatures ne valent plus",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlVuZSBhdXRyZSByYWlzb24sIMOpY3JpdGUgYXByw6hzIGxhIHNpZ25hdHVyZSIsIm5vdF9iZWZvcmUiOjE3OTQzMDA2MDB9fQ",
+      "defi": "_GD1M4UjzYm-VF18g6Yrr0rwCEiqE0zgYwPLOA7ZgKk",
+      "urgence": {
+        "reason": "Une autre raison, écrite après la signature",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlVuZSBhdXRyZSByYWlzb24sIMOpY3JpdGUgYXByw6hzIGxhIHNpZ25hdHVyZSIsIm5vdF9iZWZvcmUiOjE3OTQzMDA2MDB9fQ",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoieFlLWW9yMkhKa1ctY3hnang4TlhNNTNQOGxzSHpJam5Ec2FwRkVNcE9BRSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCICuNfPpDql18hyQRk2val9jwd54Gn1Iw-xQ5DYgLgY6TAiEAnrP-MpAZqZLAGt735Vop8ikkJs6Dsl01K5EfoonjeS4"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoieFlLWW9yMkhKa1ctY3hnang4TlhNNTNQOGxzSHpJam5Ec2FwRkVNcE9BRSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCIF2K4IMQmvPm-b1gRKH53OAnbcIuNFDIux9_NSan0UFMAiBeeIASgqWzUNrpEx3d9RZE5Fc1N17j20ZVtN0V4-AseA"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300600,
+          "agent": "connexion",
+          "erreur": "signatures",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "sans_justification",
+      "note": "justification vide : refusé",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMyIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IiIsIm5vdF9iZWZvcmUiOjE3OTQzMDA2MDB9fQ",
+      "defi": "o2mBP7DW1-3N9rFlDqhyu66huLnRGNCJ6hrkvoFRhP0",
+      "urgence": {
+        "reason": "",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwMyIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IiIsIm5vdF9iZWZvcmUiOjE3OTQzMDA2MDB9fQ",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibzJtQlA3RFcxLTNOOXJGbERxaHl1NjZodUxuUkdOQ0o2aHJrdm9GUmhQMCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIQCgBMUwVP2mwPZadbjvjyqidIe0zY1yuq2Lsq3bCPfFYAIgBq2YYIc-JnVCG1mydLh7Vpoch44W_mFXECIYIOAcXTc"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoibzJtQlA3RFcxLTNOOXJGbERxaHl1NjZodUxuUkdOQ0o2aHJrdm9GUmhQMCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCIA_ocYiEI8bVNYKf5uqG0m_zaUk3ltKDNuiaewA3RpV4AiA-tQjIpIpZm7LLL13MdXpxA9G-eV3eOVKH2rIPMnt-uA"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300600,
+          "agent": "connexion",
+          "erreur": "urgence",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "expire",
+      "note": "après sa fenêtre signée : refusé",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNCIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+      "defi": "_-Yrq2J-Bp27kkrzREEO8LfGk1ZgzihM9MUR5J11yoI",
+      "urgence": {
+        "reason": "Paiements en panne depuis 14 h : correctif 1.4.2 à mettre en ligne",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNCIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiXy1ZcnEySi1CcDI3a2tyelJFRU84TGZHazFaZ3ppaE05TVVSNUoxMXlvSSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEYCIQCvvy97eZ3-YZ3LP81Nygqa3PrcmL18mua-pYBllrcaUQIhAJos96G12Jv-h95JJbWq6LDxRczruqkOSA2gxzWChyLo"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiXy1ZcnEySi1CcDI3a2tyelJFRU84TGZHazFaZ3ppaE05TVVSNUoxMXlvSSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIQDogGs_oIbMcwYpo9KH90ehzbJt0ZBTWyEiIrHrC6Hw8QIgDAiKNg9jChEc1f-IHW7zQ3yDUEWaooI-4_tWT5eql2Q"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794301500,
+          "agent": "connexion",
+          "erreur": "expire",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "carence_trop_courte",
+      "note": "carence signée de 1 min, la politique en exige 10 : refusé",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMDk2MCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwMDYwfX0",
+      "defi": "dLWl3g4gPBQG91rz1Sw7seA-RCrpl-JnjtlVpK_Ma6U",
+      "urgence": {
+        "reason": "Paiements en panne depuis 14 h : correctif 1.4.2 à mettre en ligne",
+        "not_before": 1794300060
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMDk2MCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwMDYwfX0",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZExXbDNnNGdQQlFHOTFyejFTdzdzZUEtUkNycGwtSm5qdGxWcEtfTWE2VSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIQCjEF2WkeyPrEFdQDGH8jroVBDh-hmAZFygtgrZMMCqbAIgFRVT97srYoK2I7w39pQCCDnW3Ag7VD9shEUmPr1oPMY"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiZExXbDNnNGdQQlFHOTFyejFTdzdzZUEtUkNycGwtSm5qdGxWcEtfTWE2VSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCIDj_33GxQ4lrhN4-iEao7lwonocJy2PSgt54jms9icNCAiAbUTEyRD-dxouZNKU0iKoeqE5iiIrM0merAz5QBCpPAw"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300060,
+          "agent": "connexion",
+          "erreur": "politique",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "fenetre_trop_longue",
+      "note": "fenêtre de plus d'une heure : refusé avant tout",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwNDIwMSwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+      "defi": "A6f-7BuUY8q089_AU-jGDW6rZmZv5KGMC2yZTTOkEkw",
+      "urgence": {
+        "reason": "Paiements en panne depuis 14 h : correctif 1.4.2 à mettre en ligne",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNiIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwNDIwMSwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQTZmLTdCdVVZOHEwODlfQVUtakdEVzZyWm1adjVLR01DMnlaVFRPa0VrdyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIBq5s0ZB6q7GP9VnjYQptr5pYxYQd7ntD8TBnuI7mVHxAiEAgIOqIGVYIsyKPAP0m3rXr6l6_waEcQmD4FTsa-enTgQ"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiQTZmLTdCdVVZOHEwODlfQVUtakdEVzZyWm1adjVLR01DMnlaVFRPa0VrdyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEYCIQDuYP3rmf2sP-OEW7oaWBMhtseyOl-5MU3ynI1siTyTKAIhAIf390vK-aTL0lqtNrdYXCvbSiv8EWx4rIU3zauK-HxU"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300600,
+          "agent": "connexion",
+          "erreur": "urgence",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "gouvernance",
+      "note": "la confiance de l'agent n'est jamais un ordre d'urgence",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNyIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjb3JlLnRydXN0LnJlbW92ZSIsInBhcmFtcyI6eyJjcmVkZW50aWFsX2lkIjoiekZXQ2lRVTFJSVJ0WlNDS0FPRWxkUSJ9LCJpc3N1ZWRfYXQiOjE3OTQzMDAwMDAsImV4cGlyZXNfYXQiOjE3OTQzMDE1MDAsIm5vbmNlIjoiQUFFQ0F3UUZCZ2NJQ1FvTERBME9EdyIsImVtZXJnZW5jeSI6eyJyZWFzb24iOiJQYWllbWVudHMgZW4gcGFubmUgZGVwdWlzIDE0IGggOiBjb3JyZWN0aWYgMS40LjIgw6AgbWV0dHJlIGVuIGxpZ25lIiwibm90X2JlZm9yZSI6MTc5NDMwMDYwMH19",
+      "defi": "iRHimQIMOpO-j7MFpEQMBdZVTL8Ymr3BcbzXclLrsKs",
+      "urgence": {
+        "reason": "Paiements en panne depuis 14 h : correctif 1.4.2 à mettre en ligne",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwNyIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjb3JlLnRydXN0LnJlbW92ZSIsInBhcmFtcyI6eyJjcmVkZW50aWFsX2lkIjoiekZXQ2lRVTFJSVJ0WlNDS0FPRWxkUSJ9LCJpc3N1ZWRfYXQiOjE3OTQzMDAwMDAsImV4cGlyZXNfYXQiOjE3OTQzMDE1MDAsIm5vbmNlIjoiQUFFQ0F3UUZCZ2NJQ1FvTERBME9EdyIsImVtZXJnZW5jeSI6eyJyZWFzb24iOiJQYWllbWVudHMgZW4gcGFubmUgZGVwdWlzIDE0IGggOiBjb3JyZWN0aWYgMS40LjIgw6AgbWV0dHJlIGVuIGxpZ25lIiwibm90X2JlZm9yZSI6MTc5NDMwMDYwMH19",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaVJIaW1RSU1PcE8tajdNRnBFUU1CZFpWVEw4WW1yM0JjYnpYY2xMcnNLcyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCICCvXb58r1nurf7oLkx1_DlZw3RfDwCdTntedrpOwLG0AiBXK6hPXq4MyqDMjbwzMdj-jb5P7OXciXVSyXpHnzJsPQ"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiaVJIaW1RSU1PcE8tajdNRnBFUU1CZFpWVEw4WW1yM0JjYnpYY2xMcnNLcyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCIBygA-jSAB17nmP2xDL-V-NLB1cs-XdwkOHYWvVi9MDQAiBAgQAAGlznG8EU-d5NPskJd7fieuPVmeI1E2kadSYIVA"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300600,
+          "agent": "connexion",
+          "erreur": "politique",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "par_fichier",
+      "note": "un ordre d'urgence ne passe jamais par fichier",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwOCIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+      "defi": "4jQo3wyrMjqNlRgNV7Im3HvAbBSQw0I-i9bw2GAhlDo",
+      "urgence": {
+        "reason": "Paiements en panne depuis 14 h : correctif 1.4.2 à mettre en ligne",
+        "not_before": 1794300600
+      },
+      "ancien": true,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwOCIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMTUwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3IiwiZW1lcmdlbmN5Ijp7InJlYXNvbiI6IlBhaWVtZW50cyBlbiBwYW5uZSBkZXB1aXMgMTQgaCA6IGNvcnJlY3RpZiAxLjQuMiDDoCBtZXR0cmUgZW4gbGlnbmUiLCJub3RfYmVmb3JlIjoxNzk0MzAwNjAwfX0",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiNGpRbzN3eXJNanFObFJnTlY3SW0zSHZBYkJTUXcwSS1pOWJ3MkdBaGxEbyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCICDEkc9OXZ_EUb_jMjhtoyRR2mS6R9pHYVZ-k5xv3c-QAiBxPFTwmpP0nTNjFV95lGhAJBsX_eDMxsD-VQK1yeBWwg"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiNGpRbzN3eXJNanFObFJnTlY3SW0zSHZBYkJTUXcwSS1pOWJ3MkdBaGxEbyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEUCIQDvKG0gnqpwdCEUTt2uUTXrJPSoaG7NpDOS9Kd0CCnbiQIgR8jP9wOcIBS_ngXA3f32ZGtWhc0BJVmW-56s0jDNl0o"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300600,
+          "agent": "fichier",
+          "erreur": "urgence",
+          "franchi": null
+        }
+      ]
+    },
+    {
+      "nom": "ordinaire_pendant_gel",
+      "note": "le même ordre, sans urgence : refusé par le gel",
+      "octets": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwOSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMDMwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3In0",
+      "defi": "2cdxAVlMr7p2uqsF81fksLnfSaifS04876D8FCte-Qg",
+      "urgence": null,
+      "ancien": false,
+      "enveloppe": {
+        "order": "eyJ2IjoxLCJpZCI6Im9yZF91cmdlbmNlX3ZlY3RldXJfMDAwOSIsImFnZW50IjoiNGI5MmMxZDBlNWE3MDgzMiIsInByb2plY3QiOiJib3V0aXF1ZSIsImVudiI6InByb2R1Y3Rpb24iLCJhY3Rpb24iOiJjYWNoZS5jbGVhciIsInBhcmFtcyI6e30sImlzc3VlZF9hdCI6MTc5NDMwMDAwMCwiZXhwaXJlc19hdCI6MTc5NDMwMDMwMCwibm9uY2UiOiJBQUVDQXdRRkJnY0lDUW9MREEwT0R3In0",
+        "approvals": [
+          {
+            "credential_id": "F5PoUs_aVU8PN_AqDJ2A_g",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiMmNkeEFWbE1yN3AydXFzRjgxZmtzTG5mU2FpZlMwNDg3NkQ4RkN0ZS1RZyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEQCIDWS5hqhRb0pgT6VjEaALjCWJRSwi9K-6TeqJIw_ukmaAiBSOweOr8hJEdFJu4-nRAfkXF1OPexSBa5L7KvnqPyGHA"
+          },
+          {
+            "credential_id": "zFWCiQU1IIRtZSCKAOEldQ",
+            "authenticator_data": "Ri22rqOQ-gmZRwnrGNV3VIZ289M22qG1Kk7VdrtkAhUFAAAAAA",
+            "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiMmNkeEFWbE1yN3AydXFzRjgxZmtzTG5mU2FpZlMwNDg3NkQ4RkN0ZS1RZyIsIm9yaWdpbiI6Imh0dHBzOi8vY29uc29sZS5leGVtcGxlLmNvbSIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+            "signature": "MEYCIQD2_c9hJi5dzyfywcyOLpzy3ToptbktzOcTPJ94lsfsjwIhAOrSsyu_4wxUn36PXEej24y4-wyRmsRzEJTwKi0Y15t1"
+          }
+        ]
+      },
+      "verdicts": [
+        {
+          "a": 1794300010,
+          "agent": "connexion",
+          "erreur": "gel",
+          "franchi": null
+        }
+      ]
+    }
+  ]
+}

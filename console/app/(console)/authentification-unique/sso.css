@@ -1,0 +1,17 @@
+/* Écran « Authentification unique » (lot F) : pièces des réglages (panneaux, champs, cases), sans maquette. */
+.so-principe { margin-bottom: 12px; }
+.so-principe .enclos, .so-principe svg { vertical-align: -2px; }
+.so-cb { align-items: flex-start; margin-bottom: 14px; }
+.so-cb .cb { flex: none; margin-top: 2px; }
+.so-cb > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.so-cb b { font: 500 13px var(--sans); color: var(--t1); }
+.so-cb small { font: 400 12px/1.5 var(--sans); color: var(--t3); }
+.so-off { opacity: .55; }
+.so-l { margin: 6px 0 0; padding-left: 18px; color: var(--t2); font: 400 13px var(--sans); }
+.dm-g .in-f select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: inherit; }
+.dm-g .in-f select option { background: var(--n2); color: var(--t1); }
+.dm-g form.pn-c .in-f, .dm-g .pn-c .ch .in-f { display: flex; align-items: center; height: 34px; padding: 0 10px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); }
+.so-cb { position: relative; cursor: pointer; }
+.so-cb input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.so-cb:focus-within .cb { outline: 2px solid var(--bleu-t); outline-offset: 2px; }
+.so-off { cursor: default; }

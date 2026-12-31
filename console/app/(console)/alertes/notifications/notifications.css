@@ -1,0 +1,6 @@
+/* « Mes notifications » (lot H) : pièces des réglages (panneaux, champs, cases), sans maquette. */
+.nt-f { margin-top: 4px; }
+.nt-f .dm-f { margin-top: 0; flex-wrap: wrap; }
+.nt-f .dm-f .in-f { min-width: 180px; }
+.nt-l { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.nt-l li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 400 13px var(--sans); color: var(--t2); }

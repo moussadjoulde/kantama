@@ -1,0 +1,13 @@
+# TrueNAS 24.10 et après : Apps › Découvrir › ⋮ › « Installer via YAML », coller ce fichier.
+# Remplacez le chemin du dataset et l'adresse https (passkeys) avant d'enregistrer.
+services:
+  kantama:
+    image: ghcr.io/moussadjoulde/kantama:0.1.0
+    restart: unless-stopped
+    ports:
+      - "8190:8190"
+    environment:
+      KANTAMA_ADRESSE: https://kantama.exemple.fr
+    volumes:
+      # Un dataset dédié ; il est sauvegardé avec vos instantanés TrueNAS.
+      - /mnt/tank/apps/kantama:/data

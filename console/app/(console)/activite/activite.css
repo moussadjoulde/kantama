@@ -1,0 +1,16 @@
+/* Activité : adaptations d'application (le panneau défile ; la planche était figée en 1440×900). */
+.plein .gc-2c { flex: none; align-items: start; }
+.plein .pn.gc-grow > .pn-c { overflow: visible; }
+.plein .gc-ev.k-clic { cursor: pointer; border-radius: 4px; }
+.plein .gc-ev.k-clic:hover { background: var(--n2); }
+.plein .rq { cursor: text; }
+.plein .rq .k-rq { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: 450 13px var(--sans); }
+.plein .rq .k-rq::placeholder { color: var(--t4); }
+.plein .rq:focus-within { border-color: var(--t4); }
+.plein .direct.k-coupe i { background: var(--t4); box-shadow: none; }
+.k-bloc { height: 160px; border-radius: 6px; background: var(--n2); }
+
+/* Lot D : menu « Exporter » (Activité vérifiable, CSV, journal affiché). */
+.k-exp-m { right: 0; left: auto; min-width: 270px; }
+.k-exp-m .k-pop-b { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none; font: inherit; cursor: pointer; }
+.k-exp-n { display: block; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: var(--t3); }

@@ -1,0 +1,41 @@
+/* Lot J : procédures. Pièces existantes (pn, tb, ti, pa) ; seulement la liste numérotée des étapes. */
+.pc-et { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; }
+.pc-et li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--b1); }
+.pc-et li:first-child { border-top: 0; }
+.pc-et li > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pc-n { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--b2); font: 500 12px var(--mono); color: var(--t2); }
+.pc-fx { display: flex; flex-wrap: wrap; gap: 4px; }
+.pc-fx .pa svg.lucide { width: 11px; height: 11px; }
+.pc-pr { border: 1px solid var(--b1); border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pc-pr legend { display: flex; align-items: center; gap: 8px; padding: 0 6px; margin-left: -6px; }
+.pc-fixe { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pc-qd { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.pc-qd label { display: flex; flex-direction: column; gap: 4px; }
+.pc-qd input, .pc-qd select { height: 32px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n1); color: var(--t1); font: 13px var(--sans); padding: 0 8px; }
+.pc-qd p { flex-basis: 100%; margin: 0; }
+.pc-rc tr { cursor: pointer; }
+.pc-pts { display: inline-flex; gap: 3px; }
+.pc-pt { width: 8px; height: 8px; border-radius: 50%; background: var(--b2); }
+.pc-pt.succeeded { background: var(--vert); }
+.pc-pt.failed, .pc-pt.refused { background: var(--rouge); }
+.pc-vide { margin: 0; }
+@media (max-width: 640px) { .pc-qd { flex-direction: column; } }
+/* Déploiement préparé à partir de Git : encart « Prochain déploiement ». */
+.gp { margin-bottom: 16px; }
+.gp-p { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gp-l, .gp-svl, .gp-ac { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gp-ac { gap: 12px; margin-top: 4px; }
+.gp-sv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gp-ti { margin: 0; font: 500 14px var(--sans); color: var(--t1); overflow-wrap: anywhere; }
+.gp-ti a { color: inherit; text-decoration: none; }
+.gp-ti a:hover { text-decoration: underline; }
+.gp-d { margin: 0; overflow-wrap: anywhere; }
+.gp-ci { text-decoration: none; }
+.gp-ci[data-ci="success"], .gp-ci[data-ci="success"] svg.lucide { color: var(--vert); }
+.gp-ci[data-ci="failure"], .gp-ci[data-ci="failure"] svg.lucide { color: var(--rouge); }
+.gp-ci[data-ci="blocked"], .gp-ci[data-ci="blocked"] svg.lucide, .gp-nv { color: var(--ambre); }
+.gp-h { margin-top: 12px; }
+.gp-h summary { cursor: pointer; color: var(--t3); font: 450 12px var(--sans); }
+.gp-h .tb { margin-top: 8px; }
+.gp-hti { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .gp-hti { max-width: 140px; } .gp-ac { flex-direction: column; align-items: flex-start; } }

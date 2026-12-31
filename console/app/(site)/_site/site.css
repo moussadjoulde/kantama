@@ -1,0 +1,29 @@
+/* Adaptations PROPRES À L'APPLICATION du site public (docs/ecrans/site, recopié par outils/site.py).
+   Rien de visuel n'est redessiné ici. Toutes les règles visent une page qui contient .lp : chargées
+   une fois, elles n'agissent pas sur la console. */
+
+/* console.css fige html/body à la hauteur de l'écran (la console défile dans ses panneaux) ;
+   le site, lui, défile comme sa maquette (base.css : html, body { overflow-x: clip }). Le corps ne doit
+   pas devenir un conteneur de défilement (overflow-y: auto le ferait) : le menu .lp-nav, collant, se
+   rapporte alors à la fenêtre et reste en haut de l'écran. */
+html:has(.lp) { height: auto; background: #000; }
+body:has(.lp) { height: auto; overflow: visible; overflow-x: clip; }
+
+/* Enveloppes des morceaux HTML quand le corps est écrit en React (page /statut) : sans boîte. */
+.lp-bloc { display: contents; }
+
+/* Pages dont la maquette ne chargeait pas la CSS des écrans (documentation, journal, statut : .lp-seul) :
+   kantama.css, chargée partout dans la console, n'y ajoute que l'interlettrage de .mm. */
+.lp-seul .mm { letter-spacing: normal; }
+
+/* Pastille d'état du pied : état réel (etat.ts) ; rouge si le serveur central ne répond pas. */
+.lp-st2.lp-st2-panne i { background: #F2555A; box-shadow: 0 0 0 3px rgba(242,85,90,.18); }
+
+/* Page /statut sur données réelles : ce que la maquette n'avait pas à montrer (jour sans mesure,
+   composant non mesuré ou en panne, liste vide), aux couleurs de la maquette. */
+.lp .st-b i.v, .lp .st-leg i.v { background: #26272A; opacity: 1; }
+.lp .st-ok.st-inconnu { color: #8E929B !important; }
+.lp .st-ok.st-panne { color: #F2495C !important; }
+.lp .st-ban.st-panne { border-color: #4E2128; background: linear-gradient(180deg, rgba(242,73,92,.08), rgba(242,73,92,.02)); }
+.lp .st-ban.st-panne .st-pt { background: #F2495C; box-shadow: 0 0 0 5px rgba(242,73,92,.16); animation: none; }
+.lp .st-vide { margin: 0; padding: 20px 22px; border: 1px solid #222428; border-radius: 12px; background: #0A0A0C; font: 400 14.5px/1.6 var(--sans); color: #B4B6BC; }

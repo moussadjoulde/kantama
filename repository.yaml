@@ -1,0 +1,4 @@
+# Dépôt d'apps Home Assistant de Kantama : l'app est dans ha/kantama/.
+# Paramètres › Apps › Boutique › ⋮ › Dépôts : ajoutez l'adresse de ce dépôt.
+name: Kantama
+url: https://github.com/moussadjoulde/kantama

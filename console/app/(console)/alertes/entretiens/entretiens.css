@@ -1,0 +1,20 @@
+/* §68 : entretiens planifiés. Pièces existantes (pn, et, bt) ; formulaire et liste. */
+.en-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; align-items: end; }
+.en-form label { display: grid; gap: 4px; min-width: 0; }
+.en-form label > span:first-child { font-size: 12px; color: var(--t3); }
+.en-form input, .en-form select { width: 100%; min-width: 0; }
+.en-deb { display: flex; gap: 6px; flex-wrap: wrap; }
+.en-deb select { flex: 0 0 auto; width: auto; }
+.en-deb input { flex: 1 1 160px; }
+.en-motif { grid-column: span 2; }
+.en-go { display: flex; justify-content: flex-end; grid-column: 1 / -1; }
+.en-ls { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.en-l { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--n3); flex-wrap: wrap; }
+.en-l:first-child { border-top: 0; }
+.en-l .et { flex: 0 0 auto; min-width: 84px; }
+.en-c { display: grid; gap: 2px; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.en-c .t3, .en-c .t4 { font-size: 12px; }
+.en-a { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.en-annule .en-c, .en-termine .en-c { opacity: 0.7; }
+.en-vide { margin: 0; }
+@media (max-width: 560px) { .en-motif { grid-column: auto; } }

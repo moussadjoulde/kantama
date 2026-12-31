@@ -1,0 +1,54 @@
+/* Alertes (lot 5) : la page reprend les classes de la planche (gc-al, gc-st, gc-ald, gc-norm) ;
+   ici seulement la fenêtre de mesures et les états vides, avec les variables de la planche. */
+.plein .al-m { display: flex; align-items: flex-end; gap: 2px; height: 64px; padding: 6px 0; border-bottom: 1px solid var(--b1); }
+.plein .al-m i { flex: 1 1 0; min-width: 2px; max-width: 8px; border-radius: 1px; background: var(--vert); opacity: .8; }
+.plein .al-m i.ko { background: var(--rouge); opacity: 1; }
+.plein .al-leg { margin: 8px 0 0; font: 400 12px var(--sans); overflow-wrap: anywhere; }
+.plein .al-vide { margin: 8px 0 4px; }
+.plein .gc-al .gc-ala { flex-wrap: wrap; justify-content: flex-end; }
+.plein .gc-al .gc-ala a.bt { text-decoration: none; }
+.plein .gc-al .gc-dep { overflow: hidden; text-overflow: ellipsis; }
+.plein .gc-norm .pa .t4 { margin-left: 2px; }
+/* Vue du projet : sondes et certificats l'un sous l'autre, pleine largeur ; mini-fenêtre de mesures dans le tableau des sondes. */
+.plein .al-pile { display: flex; flex-direction: column; gap: 12px; flex: none; }
+.plein .al-m.al-m-p { display: inline-flex; height: 16px; width: 120px; padding: 0; border: 0; vertical-align: middle; }
+.plein .al-m.al-m-p i { height: 100%; }
+.plein td.al-cible { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Réglages : champ d'adresse, secret montré une fois, lien vers la page publique. */
+.plein .al-champ { display: block; margin: 4px 0 6px; font: 500 12.5px var(--sans); color: var(--t2); }
+.plein .al-saisie { display: flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); }
+.plein .al-saisie:focus-within { border-color: var(--t4); }
+.plein .al-saisie input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: 400 13px var(--mono); }
+.plein .al-saisie input::placeholder { color: var(--t5); }
+.plein .al-bts > span { display: inline-flex; gap: 6px; }
+.plein .al-info { margin: 10px 0 0; }
+.plein .al-secret { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--b2); border-left: 2px solid var(--ambre); border-radius: 0 6px 6px 0; background: var(--n0); }
+.plein .al-secret > b { font: 500 13px var(--sans); color: var(--t1); }
+.plein .al-secret .mono { overflow-wrap: anywhere; user-select: all; }
+.plein .al-secret .gc-bts { justify-content: flex-start; margin-top: 0; }
+.plein .al-lien { display: inline-flex; align-items: center; gap: 5px; color: var(--t1); text-decoration: underline; text-decoration-color: var(--b2); text-underline-offset: 3px; }
+.plein .al-lien svg.lucide { width: 13px; height: 13px; color: var(--t3); }
+.plein .gc-kv b { font: 500 13px var(--sans); color: var(--t1); }
+.plein .pn-c .lb { margin-top: 16px; }
+
+/* Lot N4 : canaux de notification sortante. */
+.k-canal { margin-top: 14px; }
+.k-canal-l { display: grid; grid-template-columns: 130px minmax(140px, 1fr) minmax(200px, 2fr) 170px; gap: 8px; }
+.k-canal-l:has(> :nth-child(5)) { grid-template-columns: 130px minmax(140px, 1fr) minmax(200px, 1.6fr) minmax(120px, 1fr) 170px; }
+.k-canal-l select, .k-canal-l input { width: 100%; }
+.k-canal-c { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; }
+[data-canaux] .tb td .bt { margin-left: 4px; }
+@media (max-width: 1000px) { .k-canal-l, .k-canal-l:has(> :nth-child(5)) { grid-template-columns: 1fr; } }
+.plein .al-saisie select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: 400 13px var(--sans); }
+.plein .al-saisie select option { background: var(--n1); color: var(--t1); }
+.plein .k-canaux { grid-column: 1 / -1; }
+.plein .k-canaux-tb { overflow-x: auto; margin: 10px -16px 0; border-top: 1px solid var(--b1); }
+
+/* Lot N12 : liens règle d'alerte → procédure (Réglages). */
+.k-rb-l { grid-template-columns: minmax(150px, 1fr) minmax(120px, 1fr) minmax(160px, 1.4fr) minmax(160px, 1.4fr); }
+.k-rb-l select { width: 100%; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: 400 13px var(--sans); }
+.k-rb-l select option { background: var(--n1); color: var(--t1); }
+@media (max-width: 900px) { .k-rb-l { grid-template-columns: minmax(0, 1fr); } }
+/* Lot N12 : trois gestes dans « Que faire » (prendre en main, préparer la procédure, journaux) : ils passent à la ligne. */
+.plein .gc-ald-t .gc-bts { flex-wrap: wrap; justify-content: flex-start; }
+.plein .gc-ald-t .po-n { margin: 8px 0 0; }

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!-- Modèle Unraid (Community Applications). Docker › Ajouter un conteneur › Modèle, ou via un dépôt de modèles. -->
+<Container version="2">
+  <Name>Kantama</Name>
+  <Repository>ghcr.io/moussadjoulde/kantama:0.1.0</Repository>
+  <Registry>https://ghcr.io/moussadjoulde/kantama</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/moussadjoulde/kantama/issues</Support>
+  <Project>https://github.com/moussadjoulde/kantama</Project>
+  <Overview>La console de production où rien ne part sans votre signature : vos projets, vos serveurs et vos sauvegardes sur un seul écran, chaque geste signé par passkey et vérifié par l'agent installé sur vos serveurs. Libre (AGPL-3.0) et gratuit.[br][br]Les passkeys exigent https : réglez « Adresse publique » sur l'adresse https qui mène au port 8190 (tunnel ou proxy HTTPS), avant le premier démarrage.</Overview>
+  <Category>Tools: Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:8190]/</WebUI>
+  <Icon>https://kantama.app/kantama-icon.png</Icon>
+  <License>AGPL-3.0</License>
+  <Config Name="Port" Target="8190" Default="8190" Mode="tcp" Description="Console, API et connexion des agents." Type="Port" Display="always" Required="true" Mask="false">8190</Config>
+  <Config Name="Données" Target="/data" Default="/mnt/user/appdata/kantama" Mode="rw" Description="Base, clés et sauvegardes de Kantama." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/kantama</Config>
+  <Config Name="Adresse publique" Target="KANTAMA_ADRESSE" Default="" Mode="" Description="Adresse https de Kantama (ex. https://kantama.maison.fr). Les passkeys y sont liées : ne la changez plus ensuite." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+</Container>

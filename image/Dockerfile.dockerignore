@@ -1,0 +1,14 @@
+# Contexte de image/Dockerfile (racine du dépôt) : seulement ce que l'image copie.
+*
+!agent/
+!console/
+!serveur/pyproject.toml
+!serveur/alembic.ini
+!serveur/migrations/
+!serveur/kantama_central/
+!image/Caddyfile
+!image/demarrer.sh
+!image/sante.py
+**/node_modules
+**/.next
+**/__pycache__

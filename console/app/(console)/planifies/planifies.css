@@ -1,0 +1,14 @@
+/* Lot J : ordres planifiés. Pièces existantes ; un compte à rebours et des lignes par jour. */
+.pl-pro { padding: 16px 20px; }
+.pl-cr { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.pl-cr b { font: 500 28px var(--mono); color: var(--t1); letter-spacing: -.01em; }
+.pl-j + .pl-j { margin-top: 14px; }
+.pl-j .lb { text-transform: capitalize; }
+.pl-t td { vertical-align: middle; }
+.pl-h { width: 1%; white-space: nowrap; }
+.pl-a { text-align: right; width: 1%; white-space: nowrap; }
+.pl-o { padding: 0; border: 0; background: none; color: var(--t1); font: inherit; cursor: pointer; text-align: left; }
+.pl-o:hover b { text-decoration: underline; }
+.pl-r { white-space: normal; max-width: 420px; }
+.pl-vide { margin: 0; }
+@media (max-width: 640px) { .pl-t td:nth-child(3) { display: none; } .pl-a { white-space: normal; } }

@@ -1,0 +1,13 @@
+/* Lot K : conformité. Pièces existantes (pn, tb, gb-*, bt) ; le formulaire de période et l'historique. */
+.cf-f { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.cf-f label { display: flex; flex-direction: column; gap: 4px; }
+.cf-f input { height: 32px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n1); color: var(--t1); font: 13px var(--sans); padding: 0 8px; }
+.cf-pr { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-ce { margin: 0 0 12px; padding-left: 18px; color: var(--t2); font-size: 12.5px; }
+.cf-tb td { white-space: normal; overflow-wrap: anywhere; }
+.cf-sha { display: block; }
+.cf-li { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.cf-li .bt { white-space: nowrap; justify-content: center; }
+.cf-li .bt svg.lucide { width: 14px; height: 14px; }
+.cf-vide { margin: 0; }
+@media (max-width: 900px) { .cf-li { align-items: flex-start; } }

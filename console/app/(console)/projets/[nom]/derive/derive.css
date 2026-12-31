@@ -1,0 +1,37 @@
+/* Lot K : dérive. Pièces existantes (pn, tb, gb-*, bt) ; l'état du dernier passage, la comparaison attendu / observé. */
+.dv-et { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px 14px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n1); }
+.dv-et > span { display: inline-flex; align-items: center; gap: 6px; }
+.dv-et svg.lucide { width: 14px; height: 14px; }
+.dv-g { display: inline-flex; align-items: center; gap: 6px; }
+.dv-ct { display: block; }
+.dv-tb td, .dv-cmp td, .dv-im td { white-space: normal; overflow-wrap: anywhere; }
+.dv-tb .bt { white-space: nowrap; }
+.dv-dt { max-width: 420px; }
+.dv-tb tr[data-derive] { cursor: pointer; }
+.dv-pl td { background: var(--n1); }
+.dv-cmp { margin: 4px 0 8px; }
+.dv-cmp td, .dv-cmp th { padding-top: 4px; padding-bottom: 4px; }
+.dv-ac { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 12px; }
+.dv-ac p { margin: 0; max-width: 560px; }
+.dv-im .dv-id { display: block; }
+.dv-ref { list-style: none; margin: 0 0 8px; padding: 0; }
+.dv-ref li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--b1); }
+.dv-ref li:first-child { border-top: 0; }
+.dv-vide { margin: 0; }
+.lien { background: none; border: 0; padding: 0; cursor: pointer; color: inherit; text-decoration: underline; }
+@media (max-width: 900px) { .dv-ac { flex-direction: column; align-items: stretch; } .dv-dt { max-width: none; } }
+
+/* §66 : déploiements à l'origine des écarts. */
+.dv-deps { display: grid; gap: 10px; }
+.dv-dep { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 12px 14px; border: 1px solid var(--b2); border-left: 3px solid var(--ambre); border-radius: 6px; background: var(--n1); }
+.dv-dep.ok { border-left-color: var(--bleu); }
+.dv-dep-i svg.lucide { width: 16px; height: 16px; margin-top: 2px; }
+.dv-dep-c { display: grid; gap: 3px; min-width: 0; }
+.dv-dep-c > span { overflow-wrap: anywhere; }
+.dv-dep-t { color: var(--t2); }
+.dv-dep-a { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.dv-dep-a .bt { white-space: nowrap; }
+.dv-dep-n { margin: 2px 0 0; }
+.dv-dep-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--n2); font-size: 11px; }
+.dv-dep-tag.ok { color: var(--bleu); }
+@media (max-width: 900px) { .dv-dep { grid-template-columns: auto minmax(0, 1fr); } .dv-dep-a { grid-column: 1 / -1; justify-content: flex-start; } }

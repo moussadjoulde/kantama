@@ -1,0 +1,19 @@
+/* Vue d'ensemble : adaptations d'application (onglets cliquables, filtre saisissable, états vides). */
+.plein .gx-on span[role="tab"] { cursor: pointer; }
+.plein .gx-on span[role="tab"]:not(.on):hover { color: var(--t2); }
+.plein .gx-f { cursor: text; }
+.plein .gx-f:focus-within { border-color: var(--t4); }
+.plein .gx-f .k-f { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: 400 13px var(--sans); }
+.plein .gx-f .k-f::placeholder { color: var(--t4); }
+.plein .gx-l.k-vide { border-bottom: 0; }
+.plein .gx-tb td a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.plein .gx-pi.bleu { text-decoration: none; }
+.plein .ga-et .bt, .plein .gx-bw { text-decoration: none; }
+/* Lot M : jauge du budget de chaque projet (vue d'ensemble). */
+.gx-bu { display: inline-flex; flex-direction: column; gap: 4px; min-width: 96px; }
+.gx-bu .bu-j { position: relative; display: block; height: 4px; border-radius: 2px; background: var(--n3); overflow: hidden; }
+.gx-bu .bu-j i { position: absolute; inset: 0 auto 0 0; background: var(--t4); }
+.gx-bu .bu-j.seuil i { background: var(--ambre); }
+.gx-bu .bu-j.depasse i { background: var(--rouge); }
+.gx-bu .bu-j b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--n0); }
+.gx-bu span { font: 450 11.5px var(--mono); color: var(--t3); }

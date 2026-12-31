@@ -1,0 +1,68 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Détection des secrets (gitleaks, tout l'historique)
+        run: docker run --rm -v "$PWD:/p" zricethezav/gitleaks:v8.30.1 git /p --no-banner --redact -c /p/.gitleaks.toml
+
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: agent/go.mod, cache-dependency-path: agent/go.sum}
+      - run: go vet ./... && go test ./...
+        working-directory: agent
+
+  central:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_USER: kantama, POSTGRES_PASSWORD: kantama, POSTGRES_DB: kantama}
+        ports: ["5510:5432"]
+        options: --health-cmd "pg_isready -U kantama" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[dev]" && ruff check . && pytest -q
+        working-directory: serveur
+
+  console:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: {version: 10}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: pnpm, cache-dependency-path: console/pnpm-lock.yaml}
+      - run: pnpm install --frozen-lockfile && npx tsc --noEmit -p . && pnpm test
+        working-directory: console
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Construire l'image tout-en-un (amd64)
+        uses: docker/build-push-action@v6
+        with: {context: ., file: image/Dockerfile, push: false, load: true, tags: kantama:ci}
+      - name: Premier démarrage
+        run: |
+          docker run -d --name k -p 8190:8190 -e KANTAMA_ADRESSE=http://localhost:8190 kantama:ci
+          for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' k)" = healthy ] && break; sleep 3; done
+          docker logs k | grep '\[kantama\]'
+          curl -fsS -o /dev/null http://localhost:8190/connexion && curl -fsS http://localhost:8190/v1/sante

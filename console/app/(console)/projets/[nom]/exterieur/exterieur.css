@@ -1,0 +1,16 @@
+/* §67 : sondes extérieures. Pièces existantes (pn, tb, et, bt) ; formulaire, barres des dernières mesures. */
+.ex-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.ex-form label { display: grid; gap: 4px; min-width: 0; }
+.ex-form label > span { font-size: 12px; color: var(--t3); }
+.ex-form input, .ex-form select { width: 100%; min-width: 0; }
+.ex-form-a { display: flex; gap: 8px; justify-content: flex-end; align-items: end; grid-column: 1 / -1; }
+.ex-tb td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.ex-url { display: block; font-size: 12px; }
+.ex-off td { opacity: 0.55; }
+.ex-act { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ex-act .bt { white-space: nowrap; }
+.ex-bar { display: inline-flex; align-items: flex-end; gap: 2px; height: 22px; width: 150px; max-width: 100%; }
+.ex-bar i { flex: 1 1 0; min-width: 2px; background: var(--vert); border-radius: 1px; }
+.ex-bar i.ko { background: var(--rouge); }
+.ex-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.ex-vide { margin: 0; }

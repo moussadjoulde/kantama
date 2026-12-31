@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["kantama_central"]
+
+[project]
+name = "kantama-serveur"
+version = "0.1.0"
+description = "Serveur central de Kantama : aveugle, il transporte et mémorise, il ne peut rien ordonner seul."
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy[asyncio]>=2.0.30",
+  "asyncpg>=0.29",
+  "alembic>=1.13",
+  "pydantic[email]>=2.7",
+  "pydantic-settings>=2.3",
+  "webauthn>=2.2",
+  "cryptography>=42",
+  # Appels sortants (webhooks, canaux d'alerte, observation, SSO…) : importé en fonctionnement, pas seulement en essai.
+  "httpx>=0.27",
+  # Lot E : vérification du domaine personnalisé (enregistrement TXT), par une vraie requête DNS.
+  "dnspython>=2.6",
+  # Lot F : jeton d'identité OIDC (RS256 / ES256, JWKS). Déjà requis par le SDK MCP (`pyjwt[crypto]`) : déclaré ici.
+  "pyjwt[crypto]>=2.10",
+  # Lot 6 : serveur MCP. SDK officiel (modelcontextprotocol/python-sdk), version épinglée du 2 octobre 2026 :
+  # Streamable HTTP, protocole 2026-07-28 et poignée de main 2025-11-25. Il contient aussi le client des essais.
+  "mcp==2.3.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.27", "cbor2>=5.6", "ruff>=0.6", "sentry-sdk>=2.40"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+
+[tool.ruff]
+line-length = 170
+target-version = "py312"
+extend-exclude = ["migrations"]  # fichiers générés par Alembic
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["B008"]  # Depends() en valeur par défaut : idiome FastAPI

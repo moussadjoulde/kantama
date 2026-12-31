@@ -1,0 +1,15 @@
+# Un seul port pour tout Kantama : les agents (WebSocket) vont au central, tout le reste à la console, qui relaie
+# /v1 au central (même aiguillage que le tunnel de production, production/cloudflared/config.example.yml).
+{
+	admin off
+	auto_https off
+	log {
+		level WARN
+	}
+}
+
+:8190 {
+	@agents path /v1/agents/connexion
+	reverse_proxy @agents 127.0.0.1:8191
+	reverse_proxy 127.0.0.1:3000
+}

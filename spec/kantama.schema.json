@@ -1,0 +1,538 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kantama.example/spec/kantama.schema.json",
+  "title": "kantama.yaml v1",
+  "description": "Déclare ce que la console peut faire sur un projet. L'agent refuse toute action absente de ce fichier (ou du socle core.). La validation qui fait foi est celle de l'agent ; ce schéma sert à l'éditeur.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "environments"],
+  "properties": {
+    "version": { "const": 1 },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$" },
+        "label": { "type": "string" }
+      }
+    },
+    "environments": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "branch"],
+      "description": "Déploiement compose : le clone de travail d'un projet docker compose existant. L'ordre signé core.compose.deploy (commit exact + services build) le place sur ce commit (git reset --keep, arbre propre exigé), reconstruit les services choisis, attend qu'ils soient sains, puis lance after_deploy ; core.compose.rollback revient à un commit déjà déployé (permis pendant un gel).",
+      "properties": {
+        "path": { "type": "string", "pattern": "^(/|[A-Za-z]:[\\\\/])", "description": "chemin absolu du clone de travail sur le serveur (ex. /opt/kaloum-shop)" },
+        "branch": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$", "description": "seuls les commits de <remote>/<branch> se déploient ; l'arbre doit être sur cette branche" },
+        "remote": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "default": "origin" },
+        "env": { "type": "string", "description": "environnement où le déploiement se signe (et qu'un gel arrête) ; facultatif s'il n'y en a qu'un" },
+        "after_deploy": { "type": "array", "maxItems": 8, "uniqueItems": true, "items": { "type": "string" }, "description": "actions déclarées (sans paramètre, level single) lancées après un déploiement sain, dans l'ordre (ex. nginx.reload)" },
+        "fetch_every": { "type": "string", "default": "5m", "description": "git fetch périodique pour proposer les derniers commits (durée Go, 1m à 24h)" },
+        "health_timeout": { "type": "string", "default": "5m", "description": "attente maximale de l'état sain des services reconstruits (durée Go, 10s à 30m)" },
+        "watch": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["github", "procedure"],
+          "description": "déploiement préparé à partir de Git : l'agent suit la branche sur GitHub (jeton du connecteur) et propose le prochain déploiement ; rien ne part sans signature",
+          "properties": {
+            "github": { "type": "string", "description": "nom d'un connecteur provider: github (son jeton reste sur le serveur)" },
+            "repo": { "type": "string", "description": "owner/name ; facultatif : celui du connecteur (doit être le même)" },
+            "interval": { "type": "string", "default": "2m", "description": "lecture de GitHub (durée Go, 1m à 1h)" },
+            "procedure": { "type": "string", "description": "procédure déclarée qui contient core.compose.deploy (elle se prépare au clic, pré-remplie)" }
+          }
+        },
+        "smoke": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["checks"],
+          "description": "tests de fumée lancés par l'agent après un déploiement réussi (et à la demande) ; un échec ouvre une alerte et propose le retour arrière, à signer : rien ne revient en arrière seul",
+          "properties": {
+            "retries": { "type": "integer", "minimum": 1, "maximum": 10, "default": 3, "description": "essais par vérification (laisser chauffer les services)" },
+            "delay": { "type": "string", "default": "10s", "description": "attente entre deux essais (durée Go, 1s à 2m)" },
+            "checks": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "url"],
+                "properties": {
+                  "name": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,47}$" },
+                  "url": { "type": "string", "pattern": "^https?://[^\\s/?#@]+(/[^\\s#]*)?$", "description": "appelée depuis le serveur (GET) ; sans identifiants dans l'adresse" },
+                  "expect": { "type": "integer", "minimum": 100, "maximum": 599, "default": 200 },
+                  "contains": { "type": "string", "maxLength": 200, "description": "texte que la réponse doit contenir (le corps n'est jamais transmis)" },
+                  "timeout": { "type": "string", "default": "10s", "description": "délai d'un appel (durée Go, 1s à 60s)" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,62}$" },
+          "kind": { "enum": ["compose", "app"], "description": "compose : service existant piloté par son docker-compose ; app : construit et déployé par l'agent (bloc deploy)" },
+          "compose": {
+            "description": "Fichier(s) compose du service, dans l'ordre d'empilement (docker compose -f a -f b). Un chemin relatif part du dossier de kantama.yaml ; le dossier de projet est celui du premier fichier.",
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+            ]
+          },
+          "env_file": {
+            "description": "kind compose : fichier(s) de variables passés à Docker Compose (--env-file), dans l'ordre, pour l'interpolation des fichiers compose (ex. .env.prod). Ouvert par Docker Compose seul, jamais lu par l'agent. Exige compose.",
+            "oneOf": [
+              { "type": "string" },
+              { "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+            ]
+          },
+          "health": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Sonde de santé (lot 5) : l'agent appelle cette URL depuis le serveur toutes les 30 s, sans suivre les redirections ; ou (docker: true, service compose) l'état de santé Docker de ses conteneurs sert de sonde. L'un ou l'autre, pas les deux.",
+            "properties": {
+              "http": { "type": "string", "pattern": "^https?://" },
+              "expect": { "type": "integer", "minimum": 100, "maximum": 599, "default": 200, "description": "code HTTP attendu" },
+              "docker": { "type": "boolean", "default": false, "description": "kind compose : sonde « santé Docker » (healthcheck du conteneur ; unhealthy ou exited = échec), pour une API que le frontal n'expose pas" }
+            },
+            "oneOf": [
+              { "required": ["http"], "not": { "required": ["docker"], "properties": { "docker": { "const": true } } } },
+              { "required": ["docker"], "properties": { "docker": { "const": true } }, "not": { "anyOf": [{ "required": ["http"] }, { "required": ["expect"] }] } }
+            ]
+          },
+          "scale": {"type": "object", "additionalProperties": false, "required": ["min", "max"], "description": "lot N7 (kind compose) : bornes du nombre de conteneurs pour core.service.scale", "properties": {"min": {"type": "integer", "minimum": 0, "maximum": 20}, "max": {"type": "integer", "minimum": 1, "maximum": 20}}},
+          "build": { "type": "boolean", "default": false, "description": "kind compose : le service se reconstruit au déploiement compose (core.compose.deploy : docker compose up --detach --build --no-deps <services signés>). Exige le bloc source ; tous les services build partagent les mêmes compose et env_file." },
+          "deploy": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["repo", "branch", "port"],
+            "description": "L'agent construit l'image SUR le serveur à partir d'un commit signé de `branch`, puis bascule le trafic par kamal-proxy après contrôle de santé.",
+            "properties": {
+              "repo": { "type": "string", "pattern": "^[^-]", "description": "URL Git (ssh, https) ou chemin local" },
+              "branch": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$", "description": "seuls les commits de cette branche sont déployables" },
+              "context": { "type": "string", "default": ".", "description": "dossier de build, relatif au dépôt" },
+              "dockerfile": { "type": "string", "default": "Dockerfile", "description": "relatif au dossier de build" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "health": { "type": "string", "pattern": "^/", "default": "/up", "description": "contrôle de santé de la bascule, puis sonde du lot 5 à travers kamal-proxy (200 attendu)" },
+              "hosts": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } }, "description": "domaines servis, par environnement ; leur certificat est relevé par l'agent (lot 5)" },
+              "tls": { "type": "boolean", "default": false, "description": "certificat Let's Encrypt automatique (un domaine par environnement)" },
+              "env_file": { "type": "string", "description": "chemin absolu d'un fichier de variables sur le serveur" },
+              "previews": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["environment", "host"],
+                "description": "Prévisualisations par branche (lot 3b) : toute autre branche que `branch` peut être mise en ligne sur sa propre adresse, à côté de la production, par un ordre signé (branche + commit).",
+                "properties": {
+                  "environment": { "type": "string", "description": "environnement déclaré dans lequel se signent core.preview.deploy et core.preview.remove" },
+                  "host": { "type": "string", "pattern": "^([a-z0-9-]+\\.)*\\{branch\\}(\\.[a-z0-9-]+)+$|^([a-z0-9-]+\\.)+\\{branch\\}(\\.[a-z0-9-]+)*$", "description": "gabarit du domaine ; {branch} (un label entier) = la branche en slug DNS, ex. « {branch}.preview.exemple.com »" },
+                  "max": { "type": "integer", "minimum": 1, "maximum": 20, "default": 3, "description": "prévisualisations en ligne à la fois, au plus" },
+                  "ttl": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(m|h)([0-9]+(m|s))*$", "default": "72h", "description": "durée de vie depuis la dernière mise en ligne (1m à 720h) ; l'agent retire d'office à l'échéance" }
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          { "if": { "properties": { "kind": { "const": "app" } } }, "then": { "required": ["deploy"] } },
+          { "if": { "properties": { "kind": { "const": "compose" } } }, "then": { "not": { "required": ["deploy"] } } },
+          { "if": { "required": ["build"], "properties": { "build": { "const": true } } }, "then": { "required": ["compose"], "properties": { "kind": { "const": "compose" } } } }
+        ]
+      }
+    },
+    "backups": {
+      "type": "array",
+      "description": "Sauvegardes faites par l'agent SUR le serveur, chiffrées pour sa propre clé et gardées sur place (lot 5). Ordres core.backup.run et core.backup.test.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "every"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+          "kind": { "enum": ["postgres", "files"], "description": "postgres : pg_dump dans le service ; files : dossier du serveur (path) ou volume Docker (volume)" },
+          "service": { "type": "string", "description": "postgres : service du manifeste qui fait tourner la base" },
+          "database": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_$-]{0,62}$" },
+          "user": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_$-]{0,62}$", "description": "rôle de pg_dump, par le socket local du conteneur (défaut postgres)" },
+          "path": { "type": "string", "description": "files : chemin absolu d'un dossier du serveur" },
+          "volume": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$" },
+          "env": { "type": "string", "description": "environnement où se signent les ordres de cette sauvegarde (défaut : le premier)" },
+          "every": { "type": "string", "description": "fréquence (durée Go, 1m à 744h)" },
+          "at": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "description": "heure UTC, avec une fréquence multiple de 24h" },
+          "keep": { "type": "integer", "minimum": 1, "maximum": 100, "description": "sauvegardes gardées sur le serveur (défaut 7)" },
+          "test_every": { "type": "string", "description": "restauration d'essai planifiée (durée Go) ; absente : sur ordre seulement" },
+          "check": { "type": "string", "maxLength": 1000, "description": "postgres : requête témoin exécutée sur la base restaurée (préférez un agrégat)" },
+          "restore_image": { "type": "string", "description": "postgres : image du conteneur jetable (défaut : celle du conteneur de la base)" },
+          "offsite": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$", "description": "destination du bloc offsite où chaque sauvegarde réussie est copiée, rechiffrée pour la clé de secours" }
+        }
+      }
+    },
+    "offsite": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Copies hors site des sauvegardes : stockages compatibles S3 (R2, Hetzner, B2, Scaleway, MinIO, AWS). Chaque copie est rechiffrée pour une clé de secours dont la clé privée n'est jamais sur le serveur (kantama agent secours generer).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "endpoint", "bucket", "access_key_id", "secret", "recovery_key"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$", "description": "nom de la destination ; c'est aussi la cible de sa clé secrète sur la page Variables" },
+          "kind": { "enum": ["s3"], "description": "défaut s3 (signature AWS v4)" },
+          "endpoint": { "type": "string", "description": "https://hôte, sans chemin ni identifiants (http seulement vers 127.0.0.1)" },
+          "region": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$", "description": "région de la signature (défaut auto)" },
+          "bucket": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$" },
+          "prefix": { "type": "string", "description": "dossier dans le bucket (lettres, chiffres, . _ - et /)" },
+          "access_key_id": { "type": "string", "description": "identifiant de la clé d'accès (pas secret)" },
+          "secret": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$", "description": "NOM de la variable Kantama qui porte la clé secrète, jamais sa valeur" },
+          "recovery_key": { "type": "string", "description": "clé PUBLIQUE de secours (P-256, base64url)" },
+          "keep": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "copies gardées par sauvegarde dans le bucket (défaut 30)" },
+          "env": { "type": "string", "description": "environnement où vit la clé secrète (défaut : le premier)" }
+        }
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "Tâches planifiées que l'application signale au central (début, réussite, échec) à une URL secrète (lot 5). L'agent ne les exécute pas.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,47}$" },
+          "label": { "type": "string", "maxLength": 120 },
+          "every": { "type": "string", "description": "période (durée Go, 1m à 744h) ; ou cron" },
+          "cron": { "type": "string", "description": "5 champs, UTC : * a a-b /pas et listes ; ou every" },
+          "grace": { "type": "string", "description": "tolérance avant l'alerte (défaut 5m, 1m à 168h)" },
+          "env": { "type": "string" }
+        },
+        "oneOf": [{ "required": ["every"] }, { "required": ["cron"] }]
+      }
+    },
+    "connectors": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Plateformes lues et pilotées par l'agent (lot 6), avec un jeton chiffré de bout en bout (page Variables, cible du connecteur) : le central ne le voit jamais. L'agent appelle une adresse FIXE par fournisseur ; aucune URL ne se déclare ici. Gestes (liste fermée, aucun destructif) : core.vercel.redeploy, core.vercel.promote, core.cloudflare.purge, core.github.rerun, core.github.dispatch.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "provider", "token"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$", "description": "distinct des services : c'est aussi la cible de son jeton sur la page Variables" },
+          "label": { "type": "string", "maxLength": 80 },
+          "provider": { "enum": ["vercel", "cloudflare", "supabase", "eas", "github", "hetzner"] },
+          "env": { "type": "string", "description": "environnement où vit son jeton et où se signent ses gestes (défaut : le premier) ; production pour un connecteur qui touche la production de la plateforme" },
+          "token": { "type": "string", "pattern": "^(?![Kk][Aa][Nn][Tt][Aa][Mm][Aa]_)[A-Za-z_][A-Za-z0-9_]{0,127}$", "description": "NOM de la variable qui porte le jeton, jamais sa valeur" },
+          "project": { "type": "string", "description": "vercel : id ou nom du projet ; supabase : ref du projet (20 lettres minuscules)" },
+          "team": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$", "description": "vercel : équipe (facultatif)" },
+          "zones": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "string" }, "description": "cloudflare : zones (domaines) ; absent : toutes celles du jeton" },
+          "app": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "eas : identifiant de l'application Expo" },
+          "repo": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}$", "description": "github : propriétaire/dépôt" },
+          "workflows": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}\\.ya?ml$" }, "description": "github : workflows que core.github.dispatch peut lancer (workflow_dispatch)" },
+          "costs": { "type": "string", "description": "vercel : « api » (API de facturation) ; github : org:<organisation> ou user:<compte> ; hetzner : « catalogue » (prix mensuel du type de serveur) ; absent : coûts saisis dans la console" },
+          "server": { "type": "string", "pattern": "^([0-9]{1,15}|[a-z0-9][a-z0-9.-]{0,62})$", "description": "hetzner (lot N5) : identifiant ou nom du serveur Hetzner Cloud, le seul lu et touché" }
+        },
+        "allOf": [
+          { "if": { "properties": { "provider": { "const": "vercel" } } }, "then": { "required": ["project"], "properties": { "costs": { "const": "api" } }, "not": { "anyOf": [{ "required": ["zones"] }, { "required": ["app"] }, { "required": ["repo"] }, { "required": ["workflows"] }] } } },
+          { "if": { "properties": { "provider": { "const": "cloudflare" } } }, "then": { "not": { "anyOf": [{ "required": ["project"] }, { "required": ["team"] }, { "required": ["app"] }, { "required": ["repo"] }, { "required": ["workflows"] }, { "required": ["costs"] }] } } },
+          { "if": { "properties": { "provider": { "const": "supabase" } } }, "then": { "required": ["project"], "properties": { "project": { "pattern": "^[a-z]{20}$" } }, "not": { "anyOf": [{ "required": ["team"] }, { "required": ["zones"] }, { "required": ["app"] }, { "required": ["repo"] }, { "required": ["workflows"] }, { "required": ["costs"] }] } } },
+          { "if": { "properties": { "provider": { "const": "eas" } } }, "then": { "required": ["app"], "not": { "anyOf": [{ "required": ["project"] }, { "required": ["team"] }, { "required": ["zones"] }, { "required": ["repo"] }, { "required": ["workflows"] }, { "required": ["costs"] }] } } },
+          { "if": { "properties": { "provider": { "const": "github" } } }, "then": { "required": ["repo"], "properties": { "costs": { "pattern": "^(org|user):[A-Za-z0-9][A-Za-z0-9-]{0,38}$" } }, "not": { "anyOf": [{ "required": ["project"] }, { "required": ["team"] }, { "required": ["zones"] }, { "required": ["app"] }] } } },
+          { "if": { "properties": { "provider": { "const": "hetzner" } } }, "then": { "required": ["server"], "properties": { "costs": { "const": "catalogue" } }, "not": { "anyOf": [{ "required": ["project"] }, { "required": ["team"] }, { "required": ["zones"] }, { "required": ["app"] }, { "required": ["repo"] }, { "required": ["workflows"] }] } } }
+        ]
+      }
+    },
+    "procedures": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Procédures (lot J) : suites d'actions de la liste fermée, exécutées dans l'ordre par l'agent et signées en un seul ordre (core.procedure.run). Un paramètre écrit dans une étape est fixé ; les autres se choisissent à la préparation. L'agent s'arrête à la première étape en échec.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "steps"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,47}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "description": { "type": "string", "maxLength": 500 },
+          "environments": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "vide : tous les environnements" },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action"],
+              "properties": {
+                "action": { "type": "string", "description": "action de la liste fermée (déclarée ou du socle) ; ni gouvernance, ni état du projet, ni core.secrets.apply, ni procédure, ni annulation, ni action à garde « montant inhabituel »" },
+                "params": { "type": "object", "description": "paramètres FIXÉS ; les absents se choisissent à la préparation", "additionalProperties": { "type": ["string", "integer", "boolean"] } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "observability": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Lot N2 : pile de suivi du serveur (Prometheus, Loki, GlitchTip, Uptime Kuma, Umami) lue localement par l'agent : adresses locales seulement (boucle locale, réseau privé, nom de conteneur), requêtes PromQL et sélecteurs Loki déclarés seulement, jeton par son NOM (page Variables).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "url"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+          "label": {"type": "string", "maxLength": 80},
+          "kind": {"enum": ["prometheus", "loki", "glitchtip", "uptime_kuma", "umami"]},
+          "url": {"type": "string", "maxLength": 200, "pattern": "^https?://"},
+          "env": {"type": "string"},
+          "token": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$", "description": "NOM de la variable du jeton, jamais sa valeur (obligatoire pour glitchtip et umami)"},
+          "every": {"type": "string", "description": "intervalle de lecture, 30s à 1h (défaut 1m) ; Loki ne se lit qu'à la demande"},
+          "queries": {
+            "type": "array", "minItems": 1, "maxItems": 20,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "label", "promql"],
+              "properties": {
+                "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,47}$"},
+                "label": {"type": "string", "maxLength": 80},
+                "promql": {"type": "string", "maxLength": 1000},
+                "unit": {"type": "string", "maxLength": 12},
+                "warn": {"type": "number"},
+                "critical": {"type": "number"},
+                "below": {"type": "boolean", "description": "alerte SOUS les seuils (disponibilité, cibles en ligne)"}
+              }
+            }
+          },
+          "streams": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string", "maxLength": 300, "pattern": "^\\{.*\\}$"}},
+          "organization": {"type": "string"},
+          "project": {"type": "string"},
+          "status_page": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+          "website": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
+        }
+      }
+    },
+    "dns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["records"],
+      "description": "Lot N10 : enregistrements DNS attendus, résolus par l'agent depuis le serveur ; un écart ouvre une alerte. Une attente par enregistrement : expect, within (A, AAAA) ou contains (TXT).",
+      "properties": {
+        "resolver": {"type": "string", "description": "adresse IP d'un résolveur (port 53 par défaut) ; absent : celui du serveur"},
+        "records": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type"],
+            "properties": {
+              "name": {"type": "string", "maxLength": 253},
+              "type": {"enum": ["A", "AAAA", "CNAME", "MX", "TXT", "NS"]},
+              "expect": {"type": "array", "items": {"type": "string", "maxLength": 255}, "minItems": 1, "maxItems": 20},
+              "within": {"type": "array", "items": {"type": "string", "description": "plage CIDR"}, "minItems": 1, "maxItems": 20},
+              "contains": {"type": "string", "maxLength": 255}
+            }
+          }
+        }
+      }
+    },
+    "config_files": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Lot N8 : fichiers de configuration lus (masqués) par l'agent ; modifiés par core.config.apply (contenu joint, écrit en place, testé, rechargé, ancien contenu remis en cas d'échec). Sans test : lecture seule.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "path"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+          "label": {"type": "string", "minLength": 1, "maxLength": 80},
+          "description": {"type": "string", "maxLength": 300},
+          "path": {"type": "string", "description": "chemin absolu d'un fichier ordinaire, sans .., 64 Kio au plus"},
+          "env": {"type": "string", "description": "environnement où il se modifie (défaut : le premier)"},
+          "test": {"type": "object", "additionalProperties": false, "required": ["service", "command"], "properties": {"service": {"type": "string"}, "command": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "timeout": {"type": "string"}}},
+          "reload": {"type": "object", "additionalProperties": false, "required": ["service", "command"], "properties": {"service": {"type": "string"}, "command": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "timeout": {"type": "string"}}}
+        }
+      }
+    },
+    "switches": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Lot N3 : interrupteurs signés (core.switch.set). Un fichier témoin (présent = activé), ou deux actions déclarées et une commande d'état.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+          "label": {"type": "string", "minLength": 1, "maxLength": 80},
+          "description": {"type": "string", "maxLength": 300},
+          "environments": {"type": "array", "items": {"type": "string"}},
+          "file": {"type": "string", "description": "chemin absolu du témoin, sans .."},
+          "on": {"type": "string", "description": "action déclarée (sans paramètre requis)"},
+          "off": {"type": "string", "description": "action déclarée (sans paramètre requis)"},
+          "state": {
+            "type": "object", "additionalProperties": false, "required": ["service", "command"],
+            "properties": {"service": {"type": "string"}, "command": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "timeout": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "databases": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "Lot N6 : bases PostgreSQL lues par l'agent en lecture seule (transaction READ ONLY, délai et lignes bornés, colonnes masquées).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "service", "database", "user"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$"},
+          "label": {"type": "string", "maxLength": 80},
+          "service": {"type": "string", "description": "service compose du conteneur postgres"},
+          "database": {"type": "string", "pattern": "^[a-z_][a-z0-9_]{0,62}$"},
+          "user": {"type": "string", "pattern": "^[a-z_][a-z0-9_]{0,62}$", "description": "idéalement un rôle sans droit d'écriture"},
+          "env": {"type": "string"},
+          "mask": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z0-9_]{2,40}$"}},
+          "free": {"type": "boolean", "description": "requêtes libres permises (toujours en lecture seule)"},
+          "timeout": {"type": "string", "description": "1s à 60s (défaut 10s)"},
+          "queries": {"type": "array", "maxItems": 30, "items": {"type": "object", "additionalProperties": false, "required": ["id", "label", "sql"],
+            "properties": {"id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,47}$"}, "label": {"type": "string", "maxLength": 80}, "sql": {"type": "string", "maxLength": 4000}}}}
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "SecureCode : l'agent analyse les images des services et le code du projet (Trivy en conteneur épinglé, lecture seule). Aucune valeur de secret ne quitte le serveur.",
+      "properties": {
+        "scan": { "type": "boolean", "default": false, "description": "Active l'analyse (planifiée, et à la demande depuis la console)." },
+        "schedule": { "enum": ["daily", "weekly"], "default": "daily", "description": "Fréquence des analyses planifiées." }
+      }
+    },
+    "assistant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anthropic"],
+      "description": "Assistant de diagnostic : explique un ordre en échec, une alerte ou une dérive avec l'API Claude d'Anthropic (clé du projet). Le contexte est rassemblé et masqué par l'agent ; l'assistant n'exécute rien.",
+      "properties": {
+        "anthropic": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$", "description": "Nom de la variable Kantama (cible « assistant », page Variables) qui porte la clé de l'API Anthropic." },
+        "daily_limit": { "type": "integer", "minimum": 1, "maximum": 500, "default": 20, "description": "Diagnostics par jour (UTC) sur cet agent." },
+        "env": { "type": "string", "description": "Environnement où vit la clé (défaut : le premier environnement)." }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Dérive (lot K) : l'agent compare toujours l'état réel à l'état signé ; ce bloc ne règle que l'analyse des vulnérabilités des images, par un outil DÉJÀ installé sur le serveur, appelé hors ligne (jamais de base téléchargée par l'agent).",
+      "properties": {
+        "scanner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tool"],
+          "properties": {
+            "tool": { "enum": ["trivy", "grype"] },
+            "path": { "type": "string", "pattern": "^/", "maxLength": 512, "description": "chemin absolu de l'exécutable ; absent : cherché dans le PATH" },
+            "every": { "type": "string", "pattern": "^[0-9]+(h|m)$", "description": "intervalle entre deux analyses d'une image (1h à 744h, défaut 24h)" }
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "level", "run"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(?!core\\.)[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+            "description": "domaine.verbe ; l'espace core. est réservé au socle"
+          },
+          "label": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "level": {
+            "enum": ["single", "double"],
+            "description": "single : une passkey ; double : deux passkeys distinctes"
+          },
+          "environments": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "vide ou absent : tous les environnements"
+          },
+          "irreversible": { "type": "boolean", "description": "effet qui ne se défait pas ; affiché dans la console et à la relecture" },
+          "signers": {
+            "description": "membres DISTINCTS de l'espace qui doivent signer (en plus du niveau, qui compte des passkeys) : un entier partout, ou une table par environnement ; 1 par défaut ; vérifié par l'agent",
+            "oneOf": [
+              { "type": "integer", "minimum": 1, "maximum": 5 },
+              {
+                "type": "object",
+                "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+                "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 5 }
+              }
+            ]
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "type"],
+              "properties": {
+                "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+                "label": { "type": "string" },
+                "type": { "enum": ["string", "int", "bool", "choice"] },
+                "required": { "type": "boolean" },
+                "pattern": { "type": "string", "description": "expression régulière, ancrée automatiquement" },
+                "min": { "type": "integer" },
+                "max": { "type": "integer" },
+                "max_length": { "type": "integer", "minimum": 1, "maximum": 4096 },
+                "choices": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+                "unusual": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "garde « montant inhabituel » (entiers) : au-delà, la vérification humaine fait partie de l'ordre signé",
+                  "properties": {
+                    "above": { "type": "integer", "minimum": 0 },
+                    "times_average": { "type": "number", "exclusiveMinimum": 1, "maximum": 100 },
+                    "unit": { "type": "string", "maxLength": 12 }
+                  }
+                }
+              }
+            }
+          },
+          "run": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["service", "command"],
+            "properties": {
+              "service": { "type": "string" },
+              "command": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string" },
+                "description": "argv, jamais de shell. Un paramètre s'écrit « {nom} » et occupe un élément entier ; il doit être required."
+              },
+              "timeout": { "type": "string", "description": "durée Go (ex. 90s, 2m), 30m au plus ; 60s par défaut" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

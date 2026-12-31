@@ -1,0 +1,57 @@
+# kantama.yaml de la boutique démo (parcours « Apprendre Kantama »).
+# Le projet est dans /opt/boutique-demo sur le serveur ; l'agent lit ce fichier au démarrage.
+version: 1
+
+project:
+  name: boutique-demo
+  label: Boutique démo
+
+environments: [production]
+
+services:
+  - name: web
+    kind: compose
+    compose: /opt/boutique-demo/compose.yml
+    env_file: /opt/boutique-demo/.env
+    health:
+      http: http://127.0.0.1:8080/
+      expect: 200
+  - name: api
+    kind: compose
+    compose: /opt/boutique-demo/compose.yml
+    env_file: /opt/boutique-demo/.env
+    health:
+      http: http://127.0.0.1:8081/
+      expect: 200
+  - name: base
+    kind: compose
+    compose: /opt/boutique-demo/compose.yml
+    env_file: /opt/boutique-demo/.env
+    health: {docker: true}
+
+# Une action métier : deux appareils, effet irréversible, seulement en production.
+actions:
+  - id: paniers.purger
+    label: Purger les paniers abandonnés
+    description: Supprime les paniers créés il y a plus de 30 jours.
+    level: double
+    irreversible: true
+    environments: [production]
+    run:
+      service: base
+      command: [psql, -U, boutique, -d, boutique, -c, "delete from paniers where cree_le < now() - interval '30 days'"]
+      timeout: 1m
+
+# Sauvegarde chiffrée de la base chaque nuit, 7 copies, restauration d'essai chaque semaine.
+backups:
+  - name: base
+    kind: postgres
+    service: base
+    database: boutique
+    user: boutique
+    env: production
+    every: 24h
+    at: "03:00"
+    keep: 7
+    test_every: 168h
+    check: "select count(*) from produits"

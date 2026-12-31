@@ -1,0 +1,45 @@
+# Boutique démo : l'application fil rouge du parcours « Apprendre Kantama ».
+# web (vitrine statique), api (petit serveur HTTP + un script CGI), base (PostgreSQL avec quelques données).
+name: boutique-demo
+
+services:
+  web:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes: ["./web:/usr/share/nginx/html:ro"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    image: busybox:1.36
+    command: ["httpd", "-f", "-p", "8000", "-h", "/www"]
+    ports: ["8081:8000"]
+    volumes: ["./api:/www:ro"]
+    environment:
+      BOUTIQUE_ANNONCE: "Bienvenue sur la boutique démo"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: boutique
+      POSTGRES_DB: boutique
+      POSTGRES_PASSWORD: ${BOUTIQUE_BASE_MOT_DE_PASSE:?mettez BOUTIQUE_BASE_MOT_DE_PASSE dans .env}
+    volumes:
+      - base:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boutique -d boutique"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  base:

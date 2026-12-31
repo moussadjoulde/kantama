@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: kantama-console
+category: developer
+name: Kantama
+version: "0.1.0"
+tagline: La console de production où rien ne part sans votre signature
+description: >-
+  Kantama réunit vos projets, vos serveurs et vos sauvegardes sur un seul écran. Chaque geste sensible
+  (déploiement, retour arrière, restauration) est signé par passkey et vérifié par l'agent installé sur vos
+  serveurs. Libre (AGPL-3.0) et gratuit, sans limite.
+
+
+  Important : les passkeys exigent une adresse https. Donnez à Kantama une adresse https qui mène au port 8190
+  (par exemple avec l'app Cloudflare Tunnel), écrivez-la sur la première ligne du fichier « adresse » des données
+  de l'app, puis redémarrez Kantama.
+developer: Kantama
+website: https://kantama.app
+icon: https://kantama.app/icon.svg
+dependencies: []
+repo: https://github.com/moussadjoulde/kantama
+support: https://github.com/moussadjoulde/kantama/issues
+port: 8190
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: Première version auto-hébergeable.
+submitter: Kantama
+submission: https://kantama.app

@@ -1,0 +1,99 @@
+# Exemple : ce que KALOUM-SHOP déclarerait pour la console.
+# Chaque action devient un formulaire dans l'espace du projet ; l'agent
+# refuse tout ce qui n'est pas listé ici (ou dans le socle « core. »).
+version: 1
+
+project:
+  name: kaloum-shop
+  label: KALOUM-SHOP
+
+environments: [production, preproduction]
+
+services:
+  # compose : un fichier, ou plusieurs empilés dans l'ordre (« docker compose -f base -f prod »).
+  - name: api_core
+    kind: compose
+    compose: [infra/docker-compose.yml, infra/docker-compose.prod.yml]
+    health:
+      http: https://api.kaloumshop.example/health
+      expect: 200
+  - name: api_payment
+    kind: compose
+    compose: [infra/docker-compose.yml, infra/docker-compose.prod.yml]
+    health:
+      http: https://api.kaloumshop.example/payment/health
+      expect: 200
+
+actions:
+  - id: payments.reconcile
+    label: Relancer la vérification d'un paiement
+    description: Interroge le prestataire et met à jour un paiement resté en attente.
+    level: single
+    params:
+      - name: reference
+        label: Référence du paiement
+        type: string
+        required: true
+        pattern: "PAY-[0-9]{1,12}"
+    run:
+      service: api_payment
+      command: [python, -m, app.ops.paiements, reconcile, --reference, "{reference}"]
+      timeout: 2m
+
+  - id: escrow.release
+    label: Débloquer un séquestre
+    description: Libère les fonds d'une livraison bloquée vers le vendeur.
+    level: double
+    irreversible: true
+    environments: [production]
+    params:
+      - name: delivery_id
+        label: Livraison
+        type: int
+        required: true
+        min: 1
+      - name: amount
+        label: Montant
+        type: int
+        required: true
+        min: 1
+        # Montant inhabituel : au-delà, la case « J'ai vérifié ce montant » fait partie de l'ordre signé.
+        unusual: {above: 5000000, times_average: 3, unit: GNF}
+      - name: reason
+        label: Motif
+        type: string
+        required: true
+        max_length: 200
+    run:
+      service: api_core
+      command: [python, -m, app.ops.sequestres, release, --delivery, "{delivery_id}", --amount, "{amount}", --reason, "{reason}"]
+
+  - id: withdrawals.reject
+    label: Refuser un retrait
+    level: single
+    params:
+      - name: withdrawal_id
+        type: int
+        required: true
+        min: 1
+      - name: motive
+        type: choice
+        required: true
+        choices: [numero_invalide, fraude_suspectee, doublon]
+    run:
+      service: api_payment
+      command: [python, -m, app.ops.retraits, reject, "{withdrawal_id}", "{motive}"]
+
+# Lot J : une procédure, signée en un seul ordre ; l'agent exécute les étapes dans l'ordre et s'arrête à la
+# première en échec. Un paramètre écrit ici est fixé ; les autres se choisissent à la préparation.
+procedures:
+  - id: rattrapage-paiements
+    label: Rattrapage des paiements
+    description: Redémarre le service de paiement, attend qu'il réponde, puis relance la vérification d'un paiement.
+    environments: [production]
+    steps:
+      - action: core.service.restart
+        params: {service: api_payment}
+      - action: core.probe.check
+        params: {service: api_payment, timeout: 120}
+      - action: payments.reconcile     # la référence est choisie à la préparation

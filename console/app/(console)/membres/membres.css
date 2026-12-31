@@ -1,0 +1,29 @@
+/* Écran « Membres » : les pièces des réglages (panneaux, tableaux, fenêtres, pastilles) ; seulement la liste des
+   membres, la grille membre × environnement et le bloc du code d'invitation. */
+.mb-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.mb-l { display: flex; flex-direction: column; }
+.mb-m { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--b1); }
+.mb-m:first-child { border-top: 0; padding-top: 0; }
+.mb-av { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--n3); color: var(--t2); font: 600 12px var(--sans); }
+.mb-av svg.lucide { width: 14px; height: 14px; }
+.mb-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mb-c > b { font: 550 13px var(--sans); color: var(--t1); }
+.mb-s { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 450 12px var(--sans); }
+.mb-ag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font: 450 12px var(--sans); }
+.mb-ap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 6px; padding: 10px 12px; border-radius: 8px; background: rgba(123, 142, 255, .06); font: 450 12.5px var(--sans); color: var(--t2); }
+.mb-ap b.mono { font-size: 15px; letter-spacing: .12em; color: var(--t1); }
+.mb-bts { display: inline-flex; gap: 8px; }
+.mb-t th svg.lucide { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+.mb-t td, .mb-t th { white-space: nowrap; }
+.mb-sel { font: 450 12.5px var(--sans); color: var(--t1); background: var(--n2); border: 1px solid var(--b2); border-radius: 6px; padding: 4px 6px; }
+.mb-r { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font: 450 12px var(--sans); color: var(--t3); }
+.mb-r b { color: var(--t2); font-weight: 550; }
+.mb-p { margin-top: 10px; }
+.mb-ch { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.mb-ch label { font: 500 12px var(--sans); color: var(--t2); }
+.mb-in { font: 450 13px var(--sans); color: var(--t1); background: var(--n2); border: 1px solid var(--b2); border-radius: 6px; padding: 7px 9px; }
+.mb-code { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; margin: 8px 0; border-radius: 8px; background: var(--n2); border: 1px solid var(--b2); }
+.mb-code b { font-size: 18px; letter-spacing: .1em; color: var(--t1); }
+.mb-lien { word-break: break-all; font-size: 12px; }
+.k-tel .mb-m { flex-wrap: wrap; }
+.k-tel .mb-ap { flex-direction: column; align-items: stretch; }

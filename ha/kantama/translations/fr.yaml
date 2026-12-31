@@ -1,0 +1,8 @@
+configuration:
+  adresse:
+    name: Adresse publique
+    description: >-
+      L'adresse à laquelle vous ouvrirez Kantama et à laquelle vos agents le joindront, en https
+      (ex. https://kantama.maison.fr). Les passkeys y sont liées : ne la changez pas ensuite.
+network:
+  8190/tcp: Kantama (console, API et connexion des agents)

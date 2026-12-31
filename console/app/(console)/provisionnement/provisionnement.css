@@ -1,0 +1,9 @@
+/* Écran « Provisionnement (SCIM) » (lot H) : pièces des réglages (panneaux, tableaux), sans maquette. */
+.pv-clair { margin-top: 12px; }
+.pv-journal { margin-top: 12px; }
+.pv-t td { vertical-align: top; white-space: normal; }
+.pv-t td.mono { white-space: nowrap; }
+.pv-t td:last-child { color: var(--t2); }
+@media (max-width: 720px) {
+  .pv-t td.mono { white-space: normal; word-break: break-all; }
+}

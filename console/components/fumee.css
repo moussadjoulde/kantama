@@ -1,0 +1,14 @@
+/* Tests de fumée après déploiement : liste des vérifications (encart Procédures, tiroir d'un ordre). */
+.tf-ko { border-color: var(--rouge); }
+.tf-ko .pn-t b, .tf-s.tf-ko > b { color: var(--rouge); }
+.tf-s { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid var(--b2); border-radius: 8px; min-width: 0; }
+.tf-s > b { display: flex; align-items: center; gap: 6px; font: 500 13px var(--sans); color: var(--vert); }
+.tf-s > b svg.lucide { width: 14px; height: 14px; }
+.tf-s p { margin: 0; }
+.tf-l { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tf-l li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.tf-l li svg.lucide { width: 14px; height: 14px; color: var(--vert); flex: none; }
+.tf-l li[data-ok="non"] svg.lucide { color: var(--rouge); }
+.tf-n { color: var(--t1); }
+.tf-u { overflow-wrap: anywhere; min-width: 0; }
+.tf-r { color: var(--rouge); font: 450 12px var(--sans); overflow-wrap: anywhere; }

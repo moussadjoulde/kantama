@@ -1,0 +1,50 @@
+/* Variables (lot 5) : seules les interactions et la mise en page manquantes ; le reste vient de la planche. */
+.plein .vr-out { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.plein .vr-out .seg button { display: inline-flex; align-items: center; gap: 4px; }
+.plein .vr-out .seg button svg.lucide { width: 12px; height: 12px; }
+.plein .gb-vars .bt.disc svg.lucide { width: 14px; height: 14px; }
+.plein .vr-ed td { height: auto; padding-top: 12px; padding-bottom: 14px; background: var(--n1); }
+.plein .vr-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(240px, 2fr) auto; gap: 12px; align-items: start; }
+.plein .vr-ch .in-f input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: inherit; }
+.plein .vr-ch .in-f:focus-within { border-color: var(--t4); }
+.plein .vr-ch .in-f input::placeholder { color: var(--t5); }
+.plein .vr-oeil { display: inline-grid; place-items: center; padding: 2px; border: 0; background: none; color: var(--t3); }
+.plein .vr-oeil:hover { color: var(--t1); }
+.plein .vr-nm { display: flex; flex-direction: column; gap: 3px; padding-top: 2px; }
+.plein .vr-bts { display: flex; gap: 8px; align-self: end; padding-bottom: 22px; }
+.plein .vr-notes { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--b1); }
+.plein .vr-notes .gb-nt { align-items: flex-start; }
+.plein .vr-code { margin: 0; }
+.plein .vr-l { cursor: pointer; }
+.plein .vr-l:hover td { background: var(--n2); }
+/* Barre du lot : collée au bas du panneau défilant plutôt que posée sur le cadre 1440 × 900. */
+.plein .gb-lot { position: sticky; left: auto; right: auto; bottom: 16px; margin-top: 12px; }
+/* Jetons des connecteurs à saisir : en tête de page, une ligne par connecteur, le bouton ouvre la saisie du bon nom. */
+.plein .vr-js .pn-c { padding: 4px 16px 12px; }
+.plein .vr-jl { list-style: none; margin: 0; padding: 0; }
+.plein .vr-jl li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 9px 0; border-top: 1px solid var(--b1); }
+.plein .vr-jl li:first-child { border-top: 0; }
+.plein .vr-jl li.on .vr-jn b { text-decoration: underline; text-underline-offset: 3px; }
+.plein .vr-jn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 260px; }
+.plein .vr-jn b { font: 500 13px var(--sans); color: var(--t1); }
+.plein .vr-jt { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.plein .vr-jt .mono { font-size: 12px; color: var(--t2); }
+.plein .vr-jl .bt { flex: none; margin-left: auto; }
+.plein .vr-jx { margin-top: 6px; align-items: flex-start; }
+.plein .vr-vide { white-space: normal; line-height: 1.5; padding-top: 8px; padding-bottom: 8px; }
+.plein .vr-nonlu { align-items: flex-start; color: var(--t2); }
+
+/* Variables déjà définies hors Kantama : noms seulement, en puces. */
+.plein .vr-ext { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--b1); }
+.plein .vr-ext-t { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 8px; margin: 0; }
+.plein .vr-ext-t svg { align-self: center; flex: none; }
+.plein .vr-ext-l { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.plein .vr-ext-l li { display: flex; min-width: 0; }
+.plein .vr-ext-b { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 2px 6px 2px 8px; border: 1px solid var(--b1); border-radius: 6px; background: none; color: inherit; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; text-align: left; cursor: pointer; }
+.plein .vr-ext-b svg { flex: none; width: 12px; height: 12px; opacity: .55; }
+.plein .vr-ext-b:hover:not(:disabled) { border-color: var(--b2); }
+.plein .vr-ext-b:hover:not(:disabled) svg { opacity: 1; }
+.plein .vr-ext-b:focus-visible { outline: 2px solid var(--bleu-t); outline-offset: 1px; }
+.plein .vr-ext-b:disabled { cursor: default; opacity: .6; }
+.plein .vr-remp { display: block; font-size: 11px; }
+.plein .vr-ext-err, .plein .vr-ext-n { margin: 0; line-height: 1.5; }

@@ -1,0 +1,17 @@
+# Détection des secrets (CI « Tests »). Les valeurs ci-dessous sont des faux secrets ÉCRITS EXPRÈS dans les tests
+# pour vérifier que Kantama les masque : on les autorise une à une, jamais un dossier entier.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Faux secrets des essais de masquage"
+regexes = [
+  '''sk_live_(abcdef123456|abcdef1234567890|abcdefghijklmnop|reel123456|navigateur12345|navigateur)''',
+  '''AKIAABCDEFGHIJKLMNOP''',
+  '''tok_8f2a9c1d77e04b''',
+  '''S2FudGFtYS1lc3NhaS1jZXJ0aWZpY2F0LWFuZHJvaWQ''',
+  '''VALEUR-SECRETE-KANTAMA-2''',
+  '''valeur-tres-secrete-123456''',
+  '''nouveau-jeton-remplace-3e3e''',
+  '''MIIEvQIBADANBgkqhkiG9w0BAQEFAASC''',
+]

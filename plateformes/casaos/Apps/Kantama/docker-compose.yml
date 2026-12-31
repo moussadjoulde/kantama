@@ -1,0 +1,70 @@
+name: kantama
+services:
+  kantama:
+    image: ghcr.io/moussadjoulde/kantama:0.1.0
+    restart: unless-stopped
+    ports:
+      - target: 8190
+        published: "8190"
+        protocol: tcp
+    environment:
+      # Adresse https de Kantama (passkeys) : à remplacer avant de démarrer.
+      KANTAMA_ADRESSE: https://kantama.exemple.fr
+    volumes:
+      - type: bind
+        source: /DATA/AppData/kantama/data
+        target: /data
+    # Ancien format, lu par CasaOS installé (libellés du formulaire) ; retiré à la construction du magasin v2.
+    x-casaos:
+      envs:
+        - container: KANTAMA_ADRESSE
+          description:
+            en_us: Public https address of Kantama (passkeys are bound to it)
+            fr_fr: Adresse publique https de Kantama (les passkeys y sont liées)
+      ports:
+        - container: "8190"
+          description:
+            en_us: Console, API and agent connections
+            fr_fr: Console, API et connexion des agents
+      volumes:
+        - container: /data
+          description:
+            en_us: Database, keys and backups
+            fr_fr: Base, clés et sauvegardes
+
+x-casaos:
+  id: app.kantama.console
+  main: kantama
+  index: /
+  port_map: "8190"
+  scheme: http
+  version: "0.1.0"
+  category: Developer
+  architectures:
+    - amd64
+    - arm64
+  author: Kantama
+  developer: Kantama
+  website: https://kantama.app
+  icon: https://kantama.app/kantama-icon.png
+  title:
+    en_US: Kantama
+    fr_FR: Kantama
+  tagline:
+    en_US: The production console where nothing ships without your signature
+    fr_FR: La console de production où rien ne part sans votre signature
+  description:
+    en_US: >-
+      Your projects, servers and backups on one screen. Every sensitive action is signed with a passkey and
+      verified by the agent on your servers. Free and open source (AGPL-3.0).
+    fr_FR: >-
+      Vos projets, vos serveurs et vos sauvegardes sur un seul écran. Chaque geste sensible est signé par passkey
+      et vérifié par l'agent installé sur vos serveurs. Libre (AGPL-3.0) et gratuit.
+  tips:
+    before_install:
+      en_US: >-
+        Passkeys require https. Set KANTAMA_ADRESSE to the https address that leads to port 8190 (tunnel or HTTPS
+        proxy) before the first start, and do not change it afterwards.
+      fr_FR: >-
+        Les passkeys exigent https. Réglez KANTAMA_ADRESSE sur l'adresse https qui mène au port 8190 (tunnel ou
+        proxy HTTPS) avant le premier démarrage, et ne la changez plus ensuite.

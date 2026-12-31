@@ -1,0 +1,228 @@
+/* Espace d'un projet (partie B des écrans fidèles) : adaptations PROPRES À L'APPLICATION des écrans de la
+   planche v8 (kantama.css). Rien n'est redessiné : états vides à la place d'un graphique, éléments
+   interactifs (canevas, filtres, lignes de journaux), menus de la barre de temps. Variables seulement. */
+
+/* Hauteur : les écrans de la planche remplissent le panneau (canevas, journaux, colonnes). */
+/* Au moins la hauteur du panneau, plus si l'en-tête et l'écran pleine hauteur (520 px au moins) n'y tiennent pas : la page défile, rien n'est rogné. */
+.plein .gx-pn > .ct:has(> .k-haut) { min-height: 100%; }
+.plein .gx-pn > .ct:has(> .gb-fill) { min-height: 100%; }
+.plein .ar.k-haut, .plein .lj.k-haut { flex: 1; min-height: 520px; }
+.plein .fr-o.k-fr-d { transform: translateX(calc(-100% + 6px)); flex-direction: row-reverse; padding: 0 0 0 8px; }
+
+/* Barre de temps : menus déroulants */
+.plein .k-tp { position: relative; }
+.plein .k-tp button:disabled { opacity: .45; cursor: default; }
+.plein .k-tp button:not(:disabled):hover { color: var(--t1); background: var(--n2); }
+.k-tp-m { top: calc(100% + 6px); }
+.k-menu button[aria-checked="true"] { color: var(--t1); background: var(--n3); }
+
+/* Panneau sans source : même hauteur que le graphique qu'il remplace */
+.k-pvide { display: grid; place-items: center; padding: 12px 16px; text-align: center; font: 400 12.5px/1.5 var(--sans); color: var(--t4); border: 1px dashed var(--b2); border-radius: 6px; margin: 4px 0 8px; }
+.k-fr-vide { margin: 4px 0 0; font: 400 12px var(--sans); color: var(--t4); }
+.plein .kpis.k5 .kpi-n { white-space: nowrap; }
+
+/* Architecture : canevas zoomable, nœuds cliquables. La carte garde sa taille réelle (multipliée par le zoom)
+   dans une zone qui défile dans les deux sens : rien n'est rogné par le cadre, quelle que soit la fenêtre. */
+.plein .k-cv-defil { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; cursor: grab; scrollbar-width: thin; scrollbar-color: var(--b2) transparent; }
+.plein .k-cv-defil.k-tire { cursor: grabbing; user-select: none; }
+.plein .k-cv-defil:focus-visible { outline: 2px solid var(--bleu-t); outline-offset: -2px; border-radius: 8px; }
+.plein .k-cv-taille { position: relative; }
+.plein .k-cv-zone { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.plein .cv-o { pointer-events: none; }
+.plein .cv-o > * { pointer-events: auto; }
+.plein .cv-z button:disabled { opacity: .4; cursor: default; }
+.plein .cv-z .k-cv-pc { display: inline-grid; place-items: center; min-width: 46px; padding: 0 6px; font: 450 11px var(--mono); color: var(--t3); }
+.plein .cv .nd { color: inherit; text-decoration: none; cursor: pointer; }
+.plein .cv .nd:not(.sel):hover { border-color: var(--t4); }
+.plein .cv-z button { cursor: pointer; }
+.plein .cv-z button:hover { color: var(--t1); background: var(--n2); }
+.k-cv-vide { position: absolute; left: 56px; top: 120px; width: 600px; font: 400 13px/1.5 var(--sans); color: var(--t4); }
+.k-in-vide.k-pad { padding: 0 12px 4px; }
+.k-in-vide { margin: 8px 0 0; font: 400 12.5px/1.5 var(--sans); color: var(--t4); }
+.plein .ac .bt { text-decoration: none; }
+.plein .in { overflow-y: auto; }
+
+/* Journaux : filtres en jetons, lignes cliquables, détail */
+.plein .rq .tk button { display: inline-grid; place-items: center; padding: 0; border: 0; background: none; color: var(--t4); cursor: pointer; }
+.plein .rq .tk button.k-tk-b { font: inherit; color: inherit; }
+.plein .rq .tk button:hover { color: var(--t1); }
+.plein .rq .k-rq { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); }
+.plein .rq .k-rq::placeholder { color: var(--t4); }
+.plein .rq:focus-within { border-color: var(--t4); }
+.k-rq-c { flex: none; font: 450 12px var(--mono); color: var(--t4); }
+.plein .lj-t { overflow-y: auto; }
+.plein .lj-t thead th { position: sticky; top: 0; z-index: 1; background: var(--n1); }
+.plein .tl tbody tr { cursor: pointer; }
+.plein .tl tbody tr:not(.sel):hover td { background: rgba(255,255,255,.025); }
+.plein .tl td.msg { white-space: nowrap; }
+.tl td.msg m, .js m { font-style: normal; }
+.tl td.msg m { color: var(--ambre); }
+.k-lj-vide { margin: 0; padding: 14px 16px; font: 400 12.5px var(--sans); color: var(--t4); }
+.plein .dt { overflow-y: auto; }
+.plein .dt .js { overflow-wrap: anywhere; }
+.plein button.dt-x { padding: 0; border: 0; background: none; cursor: pointer; }
+.plein .dt-a .bt { text-decoration: none; justify-content: center; }
+.k-dt-s { font-family: var(--mono) !important; font-size: 11px !important; color: var(--t4) !important; }
+
+/* Réglages : saisie exacte du nom */
+.plein .in-f .k-in { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: inherit; }
+.plein .ch .in-f:focus-within { border-color: var(--t4); }
+.plein .gb-zone .bt:disabled { opacity: .5; }
+.plein .tb td svg.lucide { width: 13px; height: 13px; vertical-align: -2px; color: var(--t4); }
+
+/* Montant inhabituel dans le formulaire « Préparer » */
+.k-garde { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-left: 2px solid var(--ambre); border-radius: 0 6px 6px 0; background: var(--n0); }
+.k-garde b { font: 500 13px var(--sans); color: var(--t1); }
+.k-garde p { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--t2); }
+.k-garde label { display: inline-flex; align-items: center; gap: 8px; font: 450 13px var(--sans); color: var(--t1); cursor: pointer; }
+.k-garde input { width: 16px; height: 16px; accent-color: var(--bleu-b); }
+/* État vide à la hauteur exacte du graphe qu'il remplace (components/projet/Graphes.tsx, PanneauVide). */
+.k-pvide-g { position: relative; }
+.k-pvide-f { visibility: hidden; }
+.k-pvide-g > .k-pvide { position: absolute; inset: 4px 0 8px; margin: 0; }
+/* Journaux au téléphone : la liste a la hauteur fixe d'un terminal (70 % de l'écran), comme à l'ordinateur où elle
+   remplit l'écran : l'arrivée des lignes ne repousse plus le détail, en dessous. */
+.plein .k-tel .ctt .lj-t { height: 70vh; }
+
+/* Lot N1 : page Serveur (ressources de l'hôte). Couleur d'état seulement au-delà d'un seuil. */
+.plein .k-hote-al { list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; gap: 10px; }
+.plein .k-hote-al li { display: flex; gap: 10px; align-items: flex-start; }
+.plein .k-hote-al li .d { margin-top: 6px; }
+.plein .k-hote-al b { display: block; font: 500 12.5px var(--sans); color: var(--t1); }
+.plein .k-hote-al small { display: block; font: 400 12px/1.45 var(--sans); color: var(--t3); white-space: normal; }
+.plein .k-hote-alerte { color: var(--ambre); }
+.plein .k-hote-panne { color: var(--rouge); }
+.plein .cu-form.k-hote-seuils { grid-template-columns: repeat(5, minmax(120px, 1fr)); }
+.plein .cu-form.k-hote-seuils .cu-bt, .plein .cu-form.k-hote-seuils > .k-err { grid-column: 1 / -1; justify-content: flex-end; padding-bottom: 0; }
+.plein .cu-form.k-hote-seuils .in-f .t4 { flex: none; padding-left: 6px; font: 400 12px var(--mono); }
+.plein .cu-form.k-hote-seuils input:disabled { color: var(--t3); }
+@media (max-width: 1100px) {
+  .plein .cu-form.k-hote-seuils { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Lot N2 : page Suivi (pile de suivi lue par l'agent). */
+.plein .k-suivi-g { margin-top: 12px; }
+.plein .k-suivi-g .pn { min-width: 0; }
+.plein .k-suivi-titre { white-space: normal; max-width: 640px; }
+.plein .k-suivi-k { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.plein .cu-form.k-suivi-loki { grid-template-columns: minmax(200px, 1.4fr) minmax(160px, 1fr) 110px auto; }
+.plein .cu-form.k-suivi-loki .in-f select option { background: var(--n1); color: var(--t1); }
+.plein .k-suivi-lignes { list-style: none; margin: 8px 0 0; padding: 0; max-height: 480px; overflow: auto; border: 1px solid var(--b1); border-radius: 6px; }
+.plein .k-suivi-lignes li { display: grid; grid-template-columns: 80px minmax(120px, 220px) minmax(0, 1fr); gap: 10px; padding: 5px 10px; border-bottom: 1px solid var(--b1); font-size: 12px; }
+.plein .k-suivi-lignes li:last-child { border-bottom: 0; }
+.plein .k-suivi-lignes li span { overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 1100px) {
+  .plein .cu-form.k-suivi-loki { grid-template-columns: 1fr; }
+  .plein .k-suivi-k { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plein .k-suivi-lignes li { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* Lot N3 : interrupteurs signés. */
+.plein .k-int { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.plein .k-int > div { min-width: 0; }
+.plein .k-int .bt { flex: none; }
+@media (max-width: 700px) { .plein .k-int { flex-direction: column; } }
+
+/* Lot N6 : console de base de données en lecture seule. */
+.plein .k-sql-texte { white-space: pre-wrap; font-size: 11.5px; margin-top: 4px; }
+.plein .k-sql { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.plein .k-sql textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); color: var(--t1); font-size: 12.5px; resize: vertical; }
+.plein .k-sql textarea:focus { outline: 0; border-color: var(--t4); }
+.plein .k-sql-res { overflow: auto; max-height: 560px; }
+
+/* Lot N7 : ports, volumes et noms de variables d'un conteneur (Architecture). */
+.plein .k-arch-liste { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; }
+
+/* Lot N8 : fichiers de configuration (lecture masquée, édition, lignes changées). */
+.plein .k-cfg { display: flex; flex-direction: column; gap: 10px; }
+.plein .k-cfg .gc-p, .plein .k-cfg .po-n { margin: 0; }
+.plein .k-cfg-pre, .plein .k-cfg-diff { margin: 0; padding: 10px 12px; border: 1px solid var(--b1); border-radius: 6px; background: var(--n0); color: var(--t2);
+  font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 520px; overflow: auto; }
+.plein .k-cfg-ed { width: 100%; box-sizing: border-box; padding: 10px 12px; font-family: var(--mono); border: 1px solid var(--b2); border-radius: 6px; background: var(--n0); color: var(--t1);
+  font-size: 12px; line-height: 1.55; resize: vertical; }
+.plein .k-cfg-ed:focus { outline: 0; border-color: var(--t4); }
+.plein .k-cfg-diff { font-family: var(--mono); }
+.plein .k-cfg-diff > div { white-space: pre-wrap; }
+.plein .k-cfg-diff .aj { color: var(--vert); } .plein .k-cfg-diff .re { color: var(--rouge); }
+
+/* Lot N9 : sécurité de l'hôte (page Serveur). */
+.plein .k-sec td:first-child { width: 190px; white-space: nowrap; color: var(--t2); }
+.plein .k-sec td:first-child .d { margin-right: 6px; }
+.plein .k-sec-cnx { margin-top: 12px; }
+.plein [data-securite] .pn-c > .gc-p { margin: 0; padding: 12px 16px 14px; }
+@media (max-width: 700px) { .plein .k-sec td:first-child { width: auto; white-space: normal; } }
+
+/* Lot N10 : enregistrements DNS attendus. */
+.plein .k-dns { overflow-x: auto; }
+.plein .k-dns td { vertical-align: top; }
+.plein .k-dns td:first-child .d { margin-right: 6px; }
+.plein .k-dns-v { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; }
+.plein .k-dns-v .ambre { margin-top: 4px; font-family: var(--sans); font-size: 12px; }
+
+/* Lot N11 : tableaux enregistrés (éditeur). */
+.plein .k-tab-ed { display: flex; flex-direction: column; gap: 14px; }
+.plein .k-tab-l { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.plein .k-tab-p { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 12px; align-items: end; padding-top: 12px; border-top: 1px solid var(--b1); }
+.plein .k-tab-bts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plein .k-tab-p .k-tab-bts { grid-column: 1 / -1; }
+.plein .k-tab-ed .in-f input, .plein .k-tab-ed .in-f select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--t1); font: inherit; }
+.plein .k-tab-ed .in-f select option { background: var(--n1); color: var(--t1); }
+.plein .k-tab-ed .gc-p { margin: 0; }
+@media (max-width: 1100px) { .plein .k-tab-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .plein .k-tab-g, .plein .k-tab-l { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .plein .cu-form.k-hote-seuils { grid-template-columns: minmax(0, 1fr); } }
+
+/* Réglages : valeur lue avec son bouton, édition du nom affiché, interrupteurs par environnement. */
+.plein .k-rg-lu { gap: 8px; }
+.plein .k-rg-lu .k-rg-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plein .k-rg-ed { display: flex; flex-direction: column; gap: 8px; }
+.plein .k-rg-bts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.plein .k-rg-int { display: flex; flex-direction: column; gap: 2px; color: inherit; }
+.plein .k-rg-int span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Étape 3 : Services non suivis (Réglages) — découverte annoncée par l'agent. */
+.dc { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dc p { margin: 0; font: 450 12.5px/1.5 var(--sans); }
+.dc-vide { margin: 0; font: 450 12.5px/1.5 var(--sans); }
+.dc-ok { display: flex; align-items: center; gap: 8px; color: var(--t2); }
+.dc-liste > div { height: auto; min-height: 32px; flex-wrap: wrap; gap: 4px 12px; padding: 4px 0; }
+.dc-liste dd { flex-wrap: wrap; min-width: 0; }
+.dc-image { overflow-wrap: anywhere; }
+.dc-prop summary { cursor: pointer; font: 450 13px/1.5 var(--sans); color: var(--t1); }
+.dc-prop { min-width: 0; max-width: 100%; }
+.dc-prop[open] > * + * { margin-top: 8px; }
+.dc-prop .bt { display: flex; }
+.dc-yaml { box-sizing: border-box; width: 100%; max-width: 100%; max-height: 360px; overflow: auto; margin: 0; padding: 12px 14px; border: 1px solid var(--b1); border-radius: 8px; background: var(--n0); font: 450 12px/1.5 var(--mono); color: var(--t1); white-space: pre; }
+.dc-etapes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; font: 450 12.5px/1.55 var(--sans); color: var(--t2); }
+.dc-etapes li { display: list-item; }
+.dc-etapes .cmd { margin: 6px 0; overflow-wrap: anywhere; }
+.dc-etapes .bt { margin-top: 2px; }
+
+/* SecureCode : sécurité du code (failles, secrets, configurations). Les tableaux défilent dans leur panneau, jamais la page. */
+.plein .k-sc-defil { overflow-x: auto; min-width: 0; }
+.plein .k-sc-defil .tb { min-width: 640px; }
+.plein .k-sc-g { display: inline-block; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--b1); font: 500 12px var(--sans); white-space: nowrap; color: var(--t2); }
+.plein .k-sc-critical { color: var(--rouge); border-color: color-mix(in srgb, var(--rouge) 45%, transparent); }
+.plein .k-sc-high { color: var(--ambre); border-color: color-mix(in srgb, var(--ambre) 45%, transparent); }
+.plein .k-sc-medium { color: var(--bleu-t); border-color: color-mix(in srgb, var(--bleu-t) 35%, transparent); }
+.plein .k-sc-titre { margin-top: 2px; font: 400 12px var(--sans); color: var(--t3); max-width: 46ch; }
+.plein .k-sc-ref { max-width: 34ch; overflow-wrap: anywhere; }
+.plein .k-sc-ou { font-size: 12px; }
+.plein .k-sc-note { margin: 0; font: 400 13px var(--sans); color: var(--t3); }
+.plein .k-sc-note:empty { display: none; }
+.plein .k-sc-manque { margin-top: 10px; color: var(--ambre); }
+/* Rapport plafonné : les listes sont incomplètes, les totaux exacts. Visible, jamais une simple note grise. */
+.plein .k-sc-tronque { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-left: 2px solid var(--ambre); border-radius: 0 6px 6px 0; background: var(--n0); }
+.plein .k-sc-tronque p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--t2); max-width: 90ch; }
+.plein .k-sc-tronque b { color: var(--t1); font-weight: 600; }
+.plein .k-sc-tronque svg { flex: none; margin-top: 2px; color: var(--ambre); }
+.plein .k-sc-vide { margin: 0; padding: 8px 0; color: var(--t3); }
+.plein .k-sc-vide-bloc { display: flex; flex-direction: column; gap: 10px; max-width: 72ch; }
+.plein .k-sc-vide-bloc p { margin: 0; }
+.plein .k-sc-yaml { margin: 0; padding: 10px 12px; border: 1px solid var(--b1); border-radius: 6px; overflow-x: auto; white-space: pre; }
+.plein .k-sc-onglets { align-self: flex-start; flex-wrap: wrap; }
+.plein .k-sc-n { margin-left: 6px; font: 500 12px var(--mono); color: var(--t3); }
+@media (max-width: 760px) {
+  .plein .kpis.k-sc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plein .tt.k-sc-tt { flex-wrap: wrap; gap: 10px; }
+}

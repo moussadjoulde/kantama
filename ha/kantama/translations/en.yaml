@@ -1,0 +1,8 @@
+configuration:
+  adresse:
+    name: Public address
+    description: >-
+      The address where you will open Kantama and where your agents will reach it, over https
+      (e.g. https://kantama.example.com). Passkeys are bound to it: do not change it later.
+network:
+  8190/tcp: Kantama (console, API and agent connections)

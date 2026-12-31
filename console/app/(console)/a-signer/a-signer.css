@@ -1,0 +1,11 @@
+/* À signer : adaptations d'application (lignes cliquables, bloc de chargement). */
+.plein .tb tr.k-clic { cursor: pointer; }
+.plein .tb tr.k-clic:hover td { background: var(--n2); }
+.plein .ga-oc .bt { text-decoration: none; }
+.k-bloc { height: 160px; border-radius: 6px; background: var(--n2); }
+.plein .ga-oc-v { min-width: 0; }
+.plein .ga-oc-v b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Lot 6 : ordre préparé par un assistant (serveur MCP) : provenance, en neutre (le bleu reste à la signature). */
+.plein .as-par { display: inline-flex; align-items: center; gap: 5px; color: var(--t2); }
+.plein .as-par svg.lucide { width: 13px; height: 13px; color: var(--t3); }
+.plein .as-par-l { margin-left: 10px; font: 450 12px var(--sans); color: var(--t3); }

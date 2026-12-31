@@ -1,0 +1,45 @@
+# Kantama avec Docker Compose : l'image tout-en-un, PostgreSQL à part.
+#
+#   KANTAMA_ADRESSE=https://kantama.maison.fr KANTAMA_BASE_MOT_DE_PASSE=$(openssl rand -base64 24) docker compose up -d
+#
+# Ou mettez ces deux valeurs dans un fichier .env à côté de ce fichier. Kantama écoute sur le port 8190 : placez
+# devant lui votre proxy HTTPS (Caddy, Traefik, Nginx…) ou un tunnel ; les passkeys exigent https et un nom stable.
+# Sans base à part, l'image seule suffit aussi : docker run -p 8190:8190 -v kantama:/data -e KANTAMA_ADRESSE=… kantama
+name: kantama
+
+services:
+  base:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kantama
+      POSTGRES_PASSWORD: ${KANTAMA_BASE_MOT_DE_PASSE:?KANTAMA_BASE_MOT_DE_PASSE est obligatoire}
+      POSTGRES_DB: kantama
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kantama -d kantama"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  kantama:
+    # Image publiée à chaque version par la CI du dépôt public (github.com/moussadjoulde/kantama).
+    image: ${KANTAMA_IMAGE:-ghcr.io/moussadjoulde/kantama:latest}
+    build:
+      context: ..
+      dockerfile: image/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      base: {condition: service_healthy}
+    ports:
+      - "8190:8190"
+    environment:
+      KANTAMA_ADRESSE: ${KANTAMA_ADRESSE:?KANTAMA_ADRESSE est obligatoire (ex. https://kantama.maison.fr)}
+      KANTAMA_BASE_URL: postgresql+asyncpg://kantama:${KANTAMA_BASE_MOT_DE_PASSE}@base:5432/kantama
+    volumes:
+      - donnees:/data
+
+volumes:
+  base:
+  donnees:
