@@ -18,8 +18,13 @@ async def _attendre(predicat, essais=200):
     return await _attendre_court(predicat, essais)
 
 
-# Chaque lecture a sa date : une lecture rejouée (même date) n'est jugée qu'une fois.
-_DATES = itertools.count(int(time.time()) - 500)
+# Chaque lecture a sa date : une lecture rejouée (même date) n'est jugée qu'une fois. Dates tirées de l'heure
+# COURANTE (pas de l'heure d'import) : dans la suite complète, des minutes plus tard, elles seraient périmées.
+_N = itertools.count()
+
+
+def _date() -> int:
+    return int(time.time()) - 300 + next(_N)
 
 
 def _prom(valeur, at=None, ok=True, erreur=None):
@@ -30,7 +35,7 @@ def _prom(valeur, at=None, ok=True, erreur=None):
         "url": "http://suivi_prometheus:9090",
         "env": "production",
         "every": 60,
-        "at": at or next(_DATES),
+        "at": at or _date(),
         "ok": ok,
         "error": erreur,
         "latency_ms": 12,
@@ -58,7 +63,7 @@ def _kuma(statut="up", at=None):
         "name": "kuma",
         "kind": "uptime_kuma",
         "url": "http://suivi_kuma:3001",
-        "at": at or next(_DATES),
+        "at": at or _date(),
         "ok": True,
         "uptime_kuma": {"monitors": [{"id": 1, "name": "Site", "status": statut, "ping": 41, "uptime_24h": 0.99, "msg": "timeout" if statut == "down" else "200 - OK"}]},
     }

@@ -62,7 +62,7 @@ jobs:
         with: {context: ., file: image/Dockerfile, push: false, load: true, tags: kantama:ci}
       - name: Premier démarrage
         run: |
-          docker run -d --name k -p 8190:8190 -e KANTAMA_ADRESSE=http://localhost:8190 kantama:ci
-          for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' k)" = healthy ] && break; sleep 3; done
-          docker logs k | grep '\[kantama\]'
+          docker run -d --name kantama -p 8190:8190 -e KANTAMA_ADRESSE=http://localhost:8190 kantama:ci
+          for i in $(seq 1 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' kantama)" = healthy ] && break; sleep 3; done
+          docker logs kantama | grep '\[kantama\]'
           curl -fsS -o /dev/null http://localhost:8190/connexion && curl -fsS http://localhost:8190/v1/sante

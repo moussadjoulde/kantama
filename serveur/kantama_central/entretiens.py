@@ -189,6 +189,9 @@ async def terminer(ident: str, c: Courant = Depends(courant), s: AsyncSession = 
     avant = etat(e, t)
     if avant not in ("a_venir", "en_cours"):
         raise HTTPException(409, {"code": "entretien_fini", "message": "Cet entretien est déjà fini ou annulé."})
+    if avant == "en_cours" and t <= e.debut:
+        # Fini dans la seconde même où il a commencé : termine_le == debut voudrait dire « annulé » (etat()).
+        e.debut = t - 1
     e.termine_le = t if avant == "en_cours" else e.debut
     reveillees = await _recaler(s, e, t) if avant == "en_cours" else 0
     nom = "entretien.termine" if avant == "en_cours" else "entretien.annule"
