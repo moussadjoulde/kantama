@@ -149,6 +149,8 @@ def _payer_carte(http, auth, faux, cycle="mois", issue="ok") -> dict:
 # ── Prix, périodes, prorata : arithmétique ───────────────────────────────────
 def test_prix_alignes_sur_le_site():
     site = ICI.parent / "docs" / "ecrans" / "site"
+    if not (site / "tarifs.py").exists():
+        pytest.skip("maquette du site absente (dépôt public) : la page générée seule est publiée")
     sys.path.insert(0, str(site))
     try:
         spec = importlib.util.spec_from_file_location("tarifs_site", site / "tarifs.py")

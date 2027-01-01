@@ -96,6 +96,8 @@ def test_table_des_droits_alignee_sur_le_site():
     assert [DROITS[f].restaurations for f in DROITS] == ["manuelle", "hebdomadaire", "quotidienne"]
     # Le comparatif de la page /tarifs (docs/ecrans/site/tarifs.py) dit la même chose, ligne par ligne.
     site = ICI.parent / "docs" / "ecrans" / "site"
+    if not (site / "tarifs.py").exists():
+        pytest.skip("maquette du site absente (dépôt public) : la page générée seule est publiée")
     sys.path.insert(0, str(site))
     try:
         spec = importlib.util.spec_from_file_location("tarifs_site", site / "tarifs.py")

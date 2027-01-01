@@ -264,7 +264,9 @@ async def test_recu_tardif_rattache_a_la_revue(serveur, http):
     o = _preparer(http, auth)
     u = http.post(f"/v1/ordres/{o['id']}/urgence", json={"justification": RAISON}, headers=auth).json()
     _signer(http, auth, pk, u)
-    assert _signer(http, auth_awa, pk_awa, u)["statut"] == "sent"
+    # Carence nulle : l'heure ESTIMÉE de l'agent peut avoir une seconde de retard (D207, carence_finie) ; l'ordre est
+    # alors « retenu » et la boucle du central le remet aussitôt. Dans les deux cas, il arrive à l'agent.
+    assert _signer(http, auth_awa, pk_awa, u)["statut"] in ("sent", "retenu")
     brut = de64((await _ordre(ws))["envelope"]["order"])
     # Aucun reçu ne revient avant l'échéance : l'ordre échoit, la revue le dit et ferme l'alerte.
     sql("UPDATE ordres SET expire_le = $1 WHERE id = $2", int(time.time()) - 1, o["id"])
