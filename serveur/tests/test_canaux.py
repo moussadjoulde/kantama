@@ -1,5 +1,5 @@
 """Lot N4 : notifications sortantes (§56, D334 à D341) — canaux Telegram, Slack, Discord et webhook générique, adresse
-chiffrée jamais rendue, texte fixe sans détail, filtres, débit. Faux services locaux (conftest : FAUX_CANAUX)."""
+chiffrée jamais rendue, texte fixe sans détail, filtres, débit, formule. Faux services locaux (conftest : FAUX_CANAUX)."""
 
 import asyncio
 import hashlib
@@ -42,7 +42,7 @@ def test_texte_fixe_et_debit():
 async def test_canaux_de_bout_en_bout(serveur, http):
     pk, auth, a, ws = await _projet(serveur, http, "canaux")
     v = http.get("/v1/canaux", headers=auth).json()
-    assert v["canaux"] == [] and v["limite"] is None and v["chiffrement"] is True and v["gestionnaire"] is True
+    assert v["canaux"] == [] and v["limite"] == 1 and v["chiffrement"] is True and v["gestionnaire"] is True
     # Adresses refusées : jeton Telegram mal formé, webhook Slack hors de hooks.slack.com, projet inconnu.
     assert http.post("/v1/canaux", json={"type": "telegram", "libelle": "x", "jeton": "abc", "chat": "42"}, headers=auth).status_code == 422
     r = http.post("/v1/canaux", json={"type": "slack", "libelle": "x", "url": "https://exemple.com/services/x"}, headers=auth)
@@ -56,7 +56,10 @@ async def test_canaux_de_bout_en_bout(serveur, http):
     assert tg["cible"] == "bot …saw0 · discussion -100123" and JETON not in str(http.get("/v1/canaux", headers=auth).json())
     ligne = (await _sql("SELECT cible FROM canaux WHERE id = $1", tg["id"]))[0]
     assert JETON.encode() not in bytes(ligne["cible"])
-    # Pas de limite de canaux.
+    # Solo : un canal au plus (402) ; Équipe : cinq.
+    r = http.post("/v1/canaux", json={"type": "discord", "libelle": "x", "url": f"{FAUX_CANAUX.url}/api/webhooks/1/x"}, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "canaux_notification"
+    await _sql("UPDATE espaces SET formule = 'equipe' WHERE slug = 'canaux'")
     r = http.post(
         "/v1/canaux", json={"type": "discord", "libelle": "Équipe", "url": f"{FAUX_CANAUX.url}/api/webhooks/1/jeton-discord", "gravite_min": "alerte"}, headers=auth
     )

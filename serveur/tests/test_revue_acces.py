@@ -14,6 +14,7 @@ from conftest import inscrire
 from test_connexion import _attendre
 from test_cycle import _cli, sql
 from test_derive import _verifier
+from test_domaine import entreprise
 from test_equipe import _membre, _second_appareil
 from test_politiques import POLITIQUE, _agent, _politique
 from test_urgence import DECLS
@@ -53,11 +54,15 @@ def _clore(http, auth, pk, campagne: str) -> dict:
     return json.loads(octets)
 
 
-def test_reglages(http):
+def test_formule_et_gestionnaire(http):
     pk, auth = inscrire(http, "rva-formule")
     v = _vue(http, auth)
-    assert v["droit"] is True and v["en_cours"] is None and v["reglages"] == revue_acces.DEFAUTS
+    assert v["droit"] is False and v["en_cours"] is None and v["reglages"] == revue_acces.DEFAUTS
+    assert http.post("/v1/revue-acces/campagnes", headers=auth).status_code == 402
+    assert http.put("/v1/revue-acces/reglages", json={"periodicite_j": 30}, headers=auth).status_code == 402
+    entreprise("rva-formule", "equipe")
     assert http.put("/v1/revue-acces/reglages", json={"periodicite_j": 7}, headers=auth).status_code == 422
+    assert _vue(http, auth)["droit"] is True
     r = http.put("/v1/revue-acces/reglages", json={"periodicite_j": 30, "inutilise_j": 60}, headers=auth)
     assert r.status_code == 200 and r.json()["reglages"]["periodicite_j"] == 30 and r.json()["reglages"]["inutilise_j"] == 60
 
@@ -65,6 +70,7 @@ def test_reglages(http):
 @pytest.mark.asyncio
 async def test_campagne_complete_sans_retrait_automatique(serveur, http, tmp_path):
     pk, auth = inscrire(http, "rva-campagne")
+    entreprise("rva-campagne")
     second = _second_appareil(http, auth)
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _politique(t), DECLS)

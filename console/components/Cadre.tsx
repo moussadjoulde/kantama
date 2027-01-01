@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, type AgentVue, type AlerteVue, type LigneSauvegardesEspace, type OrdreVue, type PasskeyVue, type SauvegardesEspace, type UrgencesVue } from "@/lib/api";
+import { api, type AgentVue, type AlerteVue, type FormuleVue, type LigneSauvegardesEspace, type OrdreVue, type PasskeyVue, type SauvegardesEspace, type UrgencesVue } from "@/lib/api";
 import { useTel } from "@/lib/ecran";
 import { useFlux } from "@/lib/flux";
 import { ilYA } from "@/lib/ordre";
@@ -374,6 +374,20 @@ export function Cadre({ children }: { children: React.ReactNode }) {
       .then((r) => setDemenagement(r.ancien ? { principal: r.principal, url: r.url } : null), () => undefined);
   }, []);
 
+  // Formules : avis de fin d'essai (ou de changement programmé), montré partout jusqu'à ce qu'il soit lu.
+  const [avis, setAvis] = useState<FormuleVue["avis"]>(null);
+  const lireFormule = useCallback(() => {
+    api.get<FormuleVue>("/v1/formule").then((f) => setAvis(f.avis), () => undefined);
+  }, []);
+  useEffect(() => lireFormule(), [lireFormule]);
+  useFlux((e) => {
+    if (e.type.startsWith("formule.") || e.type.startsWith("facturation.")) lireFormule();
+  });
+  const lireAvis = useCallback(() => {
+    setAvis(null);
+    api.post("/v1/formule/avis/lu").catch(() => undefined);
+  }, []);
+
   // Lot L : accès d'urgence en cours (bandeau rouge pendant sa durée) ou à revoir après coup.
   const [urgences, setUrgences] = useState<UrgencesVue | null>(null);
   const lireUrgences = useCallback(() => {
@@ -640,7 +654,7 @@ export function Cadre({ children }: { children: React.ReactNode }) {
         <Lien href="/sauvegardes" icone="archive" texte="Sauvegardes" actif={chemin.startsWith("/sauvegardes")} sous={sousSauvegardes} />
         <Lien href="/couts" icone="wallet" texte="Coûts" actif={chemin.startsWith("/couts")} />
         <Lien href="/assistants" icone="bot" texte="Assistants (MCP)" actif={chemin.startsWith("/assistants")} />
-        <Lien href="/formule" icone="layers" texte="Espace" actif={chemin.startsWith("/formule")} />
+        <Lien href="/formule" icone="credit-card" texte="Formule" actif={chemin.startsWith("/formule")} />
         <Lien href="/domaine" icone="globe" texte="Domaine et marque" actif={chemin.startsWith("/domaine")} />
         <Lien href="/authentification-unique" icone="building-2" texte="Authentification unique" actif={chemin.startsWith("/authentification-unique")} />
         <Lien href="/provisionnement" icone="user-cog" texte="Provisionnement (SCIM)" actif={chemin.startsWith("/provisionnement")} />
@@ -730,6 +744,24 @@ export function Cadre({ children }: { children: React.ReactNode }) {
               : `Connecté par ${moi.sso?.nom ?? "le fournisseur d'identité"} : seule une passkey signe.`}{" "}
             {moi.passkeys.en_attente ? "Votre appareil attend l'approbation d'un gestionnaire." : <Link href="/appareils?ajout=1">Ajouter une passkey</Link>}
           </span>
+        </div>
+      ) : avis && !chemin.startsWith("/formule") ? (
+        <div className="k-toast k-avis" role="status">
+          <Icone nom="info" />
+          <span>
+            {avis.genre === "essai_termine"
+              ? "L'essai Équipe est terminé : l'espace est revenu à Solo."
+              : avis.genre === "impaye"
+                ? `Facture ${avis.facture ?? ""} à régler : l'espace garde Équipe jusqu'au ${new Date((avis.jusqua ?? 0) * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`
+                : avis.genre === "impaye_solo"
+                  ? "Facture non réglée : l'espace est revenu à Solo."
+                  : "La formule de l'espace a changé."}{" "}
+            Rien n&apos;est supprimé ni bloqué.{" "}
+            <Link href="/formule">Voir la formule</Link>
+          </span>
+          <button type="button" className="dt-x" aria-label="J'ai lu" onClick={lireAvis}>
+            <Icone nom="x" />
+          </button>
         </div>
       ) : null}
       {palette ? <Palette onFermer={() => setPalette(false)} /> : null}
@@ -876,8 +908,8 @@ export function Cadre({ children }: { children: React.ReactNode }) {
                   <span>Planifiés</span>
                 </Link>
                 <Link href="/formule" className={chemin.startsWith("/formule") ? "on" : ""}>
-                  <Icone nom="layers" />
-                  <span>Espace</span>
+                  <Icone nom="credit-card" />
+                  <span>Formule</span>
                 </Link>
                 <Link href="/domaine" className={chemin.startsWith("/domaine") ? "on" : ""}>
                   <Icone nom="globe" />

@@ -26,7 +26,7 @@ export default function EspacesOperateur() {
 
   return (
     <>
-      <Titre h1="Espaces" sous="Tous les espaces de la plateforme · état, membres et agents approuvés" />
+      <Titre h1="Espaces" sous="Tous les espaces de la plateforme · formule ou forfait, état, membres et agents approuvés" />
       {peutAdmin(role) ? <NouvelEspace onCree={() => charger(q)} /> : null}
       <form className="op-recherche" role="search" onSubmit={(e) => (e.preventDefault(), charger(q))}>
         <div className="in-f">
@@ -55,6 +55,7 @@ export default function EspacesOperateur() {
                 <thead>
                   <tr>
                     <th>Espace</th>
+                    <th>Formule</th>
                     <th>État</th>
                     <th>Membres</th>
                     <th>Agents</th>
@@ -68,6 +69,7 @@ export default function EspacesOperateur() {
                         <Link href={`/operateur/espaces/${encodeURIComponent(e.id)}`}>{e.slug}</Link>
                         {e.nom !== e.slug ? <span className="t3"> · {e.nom}</span> : null}
                       </td>
+                      <td>{e.formule_libelle}</td>
                       <td>
                         <Etat ton={TON_ETAT[e.etat]}>{LIBELLE_ETAT_ESPACE[e.etat]}</Etat>
                       </td>

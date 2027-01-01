@@ -52,7 +52,7 @@ from .modeles import (
     Webhook,
 )
 from .operateur import ADMIN, GESTES, Geste, _auteur, _confirmer, _espace, _etat_compte, _etat_espace, _utilisateur, operateur, r
-from .operateur_gestion import _csv
+from .operateur_commerce import _csv
 
 GESTES.update(
     {
@@ -575,10 +575,11 @@ async def resilier_espace(espace_id: str, x: Resiliation, c: Courant = Depends(A
         await journal.inscrire(s, e.id, "ordre.abandonne", {"ordre": o.id, "par": c.utilisateur.id, "raison": "résiliation de l'espace par le support"})
     for inv in (await s.execute(select(Invitation).where(Invitation.espace_id == e.id, Invitation.utilisee_le.is_(None), Invitation.revoquee_le.is_(None)))).scalars():
         inv.revoquee_le = t
+    facturation = await cycle._arreter_facturation(s, e, t)
     motif = " ".join(x.motif.split())
     await journal.inscrire(
         s, e.id, "espace.resilie",
-        {"par": c.utilisateur.id, "nom": "support Kantama", "par_operateur": True, "motif": motif, "lecture_jusqua": cycle.lecture_jusqua(e), "ordres_abandonnes": abandonnes},  # noqa: E501
+        {"par": c.utilisateur.id, "nom": "support Kantama", "par_operateur": True, "motif": motif, "lecture_jusqua": cycle.lecture_jusqua(e), "ordres_abandonnes": abandonnes, **facturation},  # noqa: E501
     )  # fmt: skip
     await journal.inscrire(s, e.id, "operateur.espace_resilie", {**_auteur(c), "motif": motif})
     await s.commit()

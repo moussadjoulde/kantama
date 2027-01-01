@@ -6,10 +6,11 @@
 //
 //   pnpm build && node outils/cycle_navigateur.mjs DOSSIER_CAPTURES
 //
-// Parcours (Kantama gratuit, D411) : export complet ouvert à tous → agent connecté → purge à une date injectée (1 an) :
-// point de reprise affiché → export JSON téléchargé puis vérifié par le vérificateur de la documentation, CSV → écran
-// Espace (rétention, essais garantis) → résiliation : adresse tapée, fermeture signée par la passkey, confirmation,
-// l'agent reçoit core.space.close → bandeau partout, lecture seule (écriture refusée), export ouvert → téléphone (390 px).
+// Parcours : Solo, export complet réservé (le journal affiché reste) → essai Équipe, agent connecté → purge à une date
+// injectée : point de reprise affiché → export JSON téléchargé puis vérifié par le vérificateur de la documentation,
+// CSV → retour à Solo avec l'avertissement « l'Activité de plus de 7 jours sera effacée » → résiliation : adresse
+// tapée, fermeture signée par la passkey, confirmation, l'agent reçoit core.space.close → bandeau partout, lecture
+// seule (écriture refusée), export ouvert même en Solo → téléphone (390 px).
 
 import { spawnSync } from "node:child_process";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
@@ -110,7 +111,7 @@ async function main() {
     jusqua(() => ev(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.getClientRects().length && !x.disabled && new RegExp(${JSON.stringify(re)}, 'i').test(x.innerText.trim())); if (!b) return false; b.click(); return true; })()`), 15000, 250, `bouton /${re}/`);
   const telecharge = (re) => jusqua(() => readdirSync(TELECHARGEMENTS).find((f) => new RegExp(re).test(f) && !f.endsWith(".crdownload")), 20000, 250, `téléchargement /${re}/`);
 
-  etape("Espace : l'export complet de l'Activité est ouvert à tous");
+  etape("Espace Solo : l'export complet est réservé à Équipe et Entreprise ; le journal affiché reste exportable");
   await aller("/inscription");
   await remplir("Adresse", ESPACE);
   await remplir("Votre nom", "Ibrahima D.");
@@ -121,11 +122,13 @@ async function main() {
   await aller("/activite");
   await voir("Chaîne vérifiable");
   await cliquerDans(".gx-m button", "^Exporter");
-  await voir("Activité vérifiable");
-  verifier((await api("/v1/activite/export")).statut === 200, "export complet ouvert à tous (Kantama est gratuit)");
-  await capturer("export-ouvert");
+  await voir("fait partie d.Équipe et d.Entreprise");
+  verifier(/Journal affiché \(JSON\)/.test(await texte()), "Solo : « Journal affiché (JSON) » toujours proposé, rien n'est retiré");
+  verifier((await api("/v1/activite/export")).statut === 402, "Solo : le central refuse l'export complet (402)");
+  await capturer("solo-export-reserve");
 
-  etape("Un agent enrôlé, approuvé et connecté (il connaît core.space.close)");
+  etape("Essai Équipe, un agent enrôlé, approuvé et connecté (il connaît core.space.close)");
+  verifier((await api("/v1/formule/essai", "POST")).statut === 200, "essai Équipe commencé");
   const agent = nouvelAgent();
   const code = (await api("/v1/agents/codes", "POST")).corps.code;
   verifier((await enroler(central, agent, code)) === 201, "agent enrôlé par code et preuve");
@@ -133,14 +136,14 @@ async function main() {
   await connecter(central, agent, "cycle");
   await jusqua(async () => (await api("/v1/projets")).corps.some((p) => p.nom === "cycle"), 15000, 250, "projet annoncé");
 
-  etape("Rétention : purge à une date injectée (J+366, Activité gardée 1 an) ; la page Activité montre le point de reprise");
-  const purge = administration("espace.py", "retention", "--a", String(Math.floor(Date.now() / 1000) + 366 * JOUR), "--espace", ESPACE);
+  etape("Rétention : purge à une date injectée (J+31, Équipe = 30 jours) ; la page Activité montre le point de reprise");
+  const purge = administration("espace.py", "retention", "--a", String(Math.floor(Date.now() / 1000) + 31 * JOUR), "--espace", ESPACE);
   verifier(purge.faits.length === 1 && purge.faits[0].reprise?.jusqua > 0, `purge faite, point de reprise posé (n° 1 à ${purge.faits[0]?.reprise?.jusqua} effacés)`);
   await api("/v1/retours", "POST", { texte: "après la purge" });
   await aller("/activite");
   await voir("Chaîne intacte");
   await voir("vérifiée depuis ce point");
-  verifier(/1 an/.test(await texte()), "conservation affichée : 1 an");
+  verifier(/30 jours/.test(await texte()), "conservation affichée : 30 jours selon la formule");
   await capturer("activite-point-de-reprise");
 
   etape("Export de l'Activité : JSON téléchargé puis vérifié hors ligne par le script de la documentation ; CSV");
@@ -157,12 +160,16 @@ async function main() {
   verifier(readFileSync(join(TELECHARGEMENTS, fc), "utf-8").replace(/^﻿/, "").startsWith("seq,date_utc,type,par,details,empreinte"), "CSV lisible (une ligne par événement)");
   await capturer("activite-export");
 
-  etape("Écran Espace : rétention et essais garantis, tout compris");
+  etape("Retour à Solo : avertissement « l'Activité de plus de 7 jours sera effacée » avant de confirmer");
   await aller("/formule");
   await voir("Activité gardée");
-  verifier(/1 an/.test(await texte()) && /au moins un essai réussi chaque jour/.test(await texte()), "écran Espace : rétention (1 an) et essais garantis chaque jour");
-  verifier(/Libre : tout est compris/.test(await texte()) && !/Revenir à Solo|Essayer Équipe|Passer à Équipe/.test(await texte()), "aucune offre ni paiement proposé");
-  await capturer("espace-tout-compris");
+  verifier(/30 jours/.test(await texte()) && /au moins un essai réussi chaque semaine/.test(await texte()), "écran Formule : rétention (30 jours) et essais garantis en vigueur");
+  await cliquerDans(".gx-m button", "^Revenir à Solo$");
+  await voir("L.Activité de plus de 7 jours sera effacée");
+  await capturer("retour-solo-avertissement");
+  await cliquerDans(".mo button", "^Revenir à Solo$");
+  await voir("Formule Solo");
+  verifier((await api("/v1/formule")).corps.retention.activite_j === 7, "Solo : 7 jours désormais (rien n'est effacé sur le moment)");
 
   etape("Résiliation : adresse tapée, fermeture de l'agent signée par la passkey, confirmation forte");
   await voir("Zone dangereuse");
@@ -181,7 +188,7 @@ async function main() {
   verifier(await ev("!!document.querySelector('[data-bandeau-resiliation]')"), "bandeau « Espace résilié, lecture seule jusqu'au … »");
   await capturer("espace-resilie");
 
-  etape("Lecture seule : bandeau sur toutes les pages, écriture refusée, export ouvert");
+  etape("Lecture seule : bandeau sur toutes les pages, écriture refusée, export ouvert même en Solo");
   for (const page of ["/agents", "/activite", "/alertes"]) {
     await aller(page);
     await jusqua(() => ev("!!document.querySelector('[data-bandeau-resiliation]')"), 15000, 250, `bandeau sur ${page}`);
@@ -194,7 +201,7 @@ async function main() {
   await aller("/activite");
   await cliquerDans(".gx-m button", "^Exporter");
   await voir("Activité vérifiable");
-  verifier((await api("/v1/activite/export")).statut === 200, "export de l'Activité ouvert pendant la lecture seule");
+  verifier((await api("/v1/activite/export")).statut === 200, "export de l'Activité ouvert pendant la lecture seule, même en Solo");
   await capturer("lecture-seule-export");
 
   etape("Au téléphone (390 px) : bandeau lisible, sans défilement horizontal");

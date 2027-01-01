@@ -20,7 +20,7 @@ from . import (
     domaines,
     exterieur,
     journal,
-    operateur_gestion,  # noqa: F401  (ses routes s'ajoutent au routeur du back-office avant son inclusion)
+    operateur_commerce,  # noqa: F401  (V2 : ses routes s'ajoutent au routeur du back-office avant son inclusion)
     operateur_v3,  # noqa: F401  (V3 : comptes, espaces, ordres, sessions, intégrations, sécurité, alertes, journal)
     surveillance,
 )
@@ -58,6 +58,7 @@ from .routes_domaine_principal import r as domaine_principal_routes
 from .routes_equipe import r as equipe_routes
 from .routes_erreurs import r as erreurs_routes
 from .routes_espace import r as espace_routes
+from .routes_facturation import r as facturation_routes
 from .routes_formule import r as formule_routes
 from .routes_mobile import r as mobile_routes
 from .routes_observation import r as observation_routes
@@ -114,6 +115,7 @@ app.include_router(observation_routes)  # écrans fidèles : séries, journaux r
 app.include_router(mobile_routes)  # app mobile : liaison du téléphone, notifications, refus et signalement
 app.include_router(formule_routes)  # formules et droits de l'espace (§36)
 app.include_router(equipe_routes)  # équipe : membres, invitations, rôles par environnement (§37-§40)
+app.include_router(facturation_routes)  # facturation : passage à Équipe payé, factures, webhooks (§41)
 app.include_router(espace_routes)  # cycle de vie : rétention, export de l'Activité, résiliation (§42)
 app.include_router(domaine_routes)  # domaine et marque personnalisés (§43)
 app.include_router(domaine_principal_routes)  # changement de domaine principal (transition des passkeys)

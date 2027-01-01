@@ -414,7 +414,7 @@ async function main() {
   const api = (chemin, methode = "GET", corps) =>
     ev(`fetch(${JSON.stringify(chemin)}, { method: ${JSON.stringify(methode)}, headers: { 'Content-Type': 'application/json' }${corps ? `, body: ${JSON.stringify(JSON.stringify(corps))}` : ""} }).then(async (r) => ({ statut: r.status, corps: await r.json().catch(() => null) }))`);
 
-  etape("Espace par passkey, agent enrôlé, approuvé et connecté");
+  etape("Espace par passkey, agent enrôlé, approuvé et connecté, formule Entreprise");
   await aller("/inscription");
   await remplir("Adresse", ESPACE);
   await remplir("Votre nom", "Ibrahima D.");
@@ -432,6 +432,10 @@ async function main() {
   await remplir("mpreinte", empreinte);
   await cliquer("Approuver");
   await jusqua(() => enrol.exitCode === 0, 30000, 250, "fin de l'enrôlement");
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", ESPACE, "entreprise", "--raison", "essai des coupures"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
   const portProxy = await portAuHasard();
   // Aucun connecteur n'est lu (pas de jeton, et jamais de vraie plateforme dans un essai) ; proxy et réseau
   // propres à l'essai : le vrai kantama-proxy de la machine n'est jamais touché.

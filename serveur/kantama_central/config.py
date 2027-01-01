@@ -21,6 +21,10 @@ class Reglages(BaseSettings):
     # chiffrement des canaux et du SSO) y sont créés au premier démarrage puis relus (fichier secrets.json, 0600).
     # Vide : rien n'est créé, ces clés se posent dans l'environnement comme avant.
     donnees: str = ""
+    # Offre (2027-01-01, remplace D411 pour kantama.app) : « libre » (défaut, tout central auto-hébergé) = une seule
+    # formule sans limite, ni essai ni paiement ; « payante » (kantama.app) = formules Solo, Équipe, Entreprise,
+    # essai, facturation Stripe et Djomy, commerce du back-office.
+    offre: str = "libre"
 
     @model_validator(mode="after")
     def _premier_demarrage(self) -> Reglages:
@@ -99,11 +103,39 @@ class Reglages(BaseSettings):
     push_delai_s: float = 5.0
     push_actif: bool = True
     # Formules (§36) : durée de l'essai Équipe (une fois par espace, sans moyen de paiement).
+    essai_duree_s: int = 14 * 86400
     # Équipe (lot B, §37) : invitation d'un membre, code à usage unique valable 48 h.
     invitation_duree_s: int = 48 * 3600
+    # Facturation (lot C, §41). Prix publiés (page Tarifs), en centimes d'euro, par membre actif.
+    prix_eur_membre_mois: int = 1900
+    prix_eur_membre_an: int = 19000
+    # Prix en francs guinéens : un RÉGLAGE, jamais une conversion. 0 (défaut) : paiement en GNF indisponible
+    # pour ce rythme. KANTAMA_PRIX_GNF_MEMBRE_MOIS, KANTAMA_PRIX_GNF_MEMBRE_AN.
+    prix_gnf_membre_mois: int = 0
+    prix_gnf_membre_an: int = 0
+    # Jours de grâce après une échéance impayée : l'espace garde sa formule, puis revient à Solo (programmé).
+    facture_grace_j: int = 7
     # Cycle de vie (lot D, §42) : après la résiliation, lecture seule (consultation, export) pendant ces jours,
-    # puis suppression définitive des données de l'espace.
+    # puis suppression définitive des données de l'espace (les factures restent : obligation légale).
     lecture_seule_j: int = 30
+    # Mentions de l'émetteur des factures : VIDES par défaut (rien d'inventé) ; vides, la facture le dit.
+    facture_emetteur_nom: str = ""
+    facture_emetteur_adresse: str = ""
+    facture_emetteur_numero_fiscal: str = ""
+    facture_emetteur_contact: str = ""
+    # Carte : Stripe (Checkout). Secrets lus dans l'environnement, jamais en base ni dans les journaux.
+    # Sans clé secrète ET secret de webhook : carte indisponible. L'adresse se règle pour les essais (factice).
+    stripe_cle_secrete: str = ""
+    stripe_secret_webhook: str = ""
+    stripe_url: str = "https://api.stripe.com"
+    # Mobile money en GNF : Djomy (passerelle de paiement). Sans identifiants : indisponible.
+    djomy_client_id: str = ""
+    djomy_client_secret: str = ""
+    djomy_url: str = "https://api.djomy.africa"
+    djomy_pays: str = "GN"
+    prestataire_delai_s: float = 10.0
+    # Tolérance d'horodatage d'un webhook Stripe (rejeu).
+    webhook_tolerance_s: int = 300
     # Domaine et marque personnalisés (lot E, §43). Hôtes servis comme la console PRINCIPALE, en plus de ceux
     # de KANTAMA_ORIGINES, KANTAMA_URL_CONSOLE et KANTAMA_URL_MOBILE ; tout autre hôte doit être le domaine
     # vérifié et activé d'un espace, sinon 421 (pas d'injection d'en-tête Host).

@@ -24,6 +24,10 @@ const GROUPES = [
     { href: "/operateur/retours", texte: "Retours", icone: "message-square" },
     { href: "/operateur/documentation", texte: "Documentation", icone: "book-open" },
   ] },
+  { titre: "Commerce", onglets: [
+    { href: "/operateur/forfaits", texte: "Forfaits", icone: "badge-check" },
+    { href: "/operateur/facturation", texte: "Facturation", icone: "receipt" },
+  ] },
   { titre: "Contrôle", onglets: [
     { href: "/operateur/securite", texte: "Sécurité", icone: "shield-alert" },
     { href: "/operateur/journal", texte: "Journal", icone: "scroll-text" },
@@ -34,11 +38,16 @@ const GROUPES = [
 export default function MiseEnPageOperateur({ children }: { children: React.ReactNode }) {
   const chemin = usePathname();
   const [acces, setAcces] = useState<"attente" | "oui" | "non">("attente");
+  // Offre libre (central auto-hébergé) : pas de forfaits ni de facturation (le central répond 404).
+  const [offre, setOffre] = useState<"libre" | "payante">("payante");
   const [erreur, setErreur] = useState<string | null>(null);
 
   useEffect(() => {
-    lireOperateur<{ email: string }>("/v1/operateur/moi").then(
-      (m) => setAcces(m ? "oui" : "non"),
+    lireOperateur<{ email: string; offre?: "libre" | "payante" }>("/v1/operateur/moi").then(
+      (m) => {
+        setAcces(m ? "oui" : "non");
+        if (m?.offre) setOffre(m.offre);
+      },
       (e) => setErreur(e instanceof Error ? e.message : String(e)),
     );
   }, []);
@@ -57,7 +66,7 @@ export default function MiseEnPageOperateur({ children }: { children: React.Reac
   return (
     <div className="op">
       <nav className="op-nav" aria-label="Back-office opérateur">
-        {GROUPES.map((g) => (
+        {GROUPES.filter((g) => offre === "payante" || g.titre !== "Commerce").map((g) => (
           <div key={g.titre} className="op-nav-g" role="group" aria-label={g.titre}>
             <span className="op-nav-t">{g.titre}</span>
             {g.onglets.map((o) => {

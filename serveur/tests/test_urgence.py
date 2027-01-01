@@ -1,7 +1,7 @@
 """Accès d'urgence (lot L, docs/protocole-central-agent.md §50) : ce que fait le CENTRAL — brouillon bloqué par la politique
 transformé en ordre d'urgence (justification dans les octets signés), alerte immédiate à tous les gestionnaires (push et
 SMS, faux Expo et faux Nimba), signatures de gestionnaires distincts seulement, ordre retenu jusqu'à la fin de la carence,
-opposition préparée, revue obligatoire après coup (l'alerte ne se ferme que par elle), agent ancien.
+opposition préparée, revue obligatoire après coup (l'alerte ne se ferme que par elle), formule et agent ancien.
 
 Vrai central, vraie base ; agents factices Ed25519. Ce que l'AGENT garantit (règles franchies, signatures, carence,
 opposition, gouvernance jamais) est essayé sur le vrai code de l'agent (Go : internal/central/urgence_test.go,
@@ -16,6 +16,7 @@ import time
 import pytest
 from conftest import inscrire
 from test_cycle import _signer, sql
+from test_domaine import entreprise
 from test_equipe import _membre
 from test_mobile import _lier, expo  # noqa: F401  (fixture)
 from test_ordres import DECLARATIONS
@@ -133,6 +134,7 @@ def test_vecteurs_lus_par_le_central():
 @pytest.mark.asyncio
 async def test_bris_de_glace_alerte_signatures_revue(serveur, http, nimba, expo):  # noqa: F811
     pk, auth = inscrire(http, "urg-bris")
+    entreprise("urg-bris")
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _pol(t), DECLS)
     pk_awa, auth_awa, awa, _ = _membre(http, auth, {"staging": "signataire", "production": "signataire"}, "Awa", "awa@exemple.com", pk, auth)
@@ -205,6 +207,7 @@ async def test_bris_de_glace_alerte_signatures_revue(serveur, http, nimba, expo)
 @pytest.mark.asyncio
 async def test_carence_retenue_puis_opposition(serveur, http):
     pk, auth = inscrire(http, "urg-carence")
+    entreprise("urg-carence")
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _pol(t, delai=3), DECLS)
     pk_awa, auth_awa, _awa, _ = _membre(http, auth, {"staging": "signataire", "production": "signataire"}, "Awa", "awa@exemple.com", pk, auth)
@@ -254,6 +257,7 @@ async def test_recu_tardif_rattache_a_la_revue(serveur, http):
     la revue. Un refus n'ouvre rien ; une acceptation ouvre une alerte que seul un complément de revue ferme. Avant,
     l'alerte rouverte ne se fermait plus : revue déjà faite (409), résolution à la main refusée (409)."""
     pk, auth = inscrire(http, "urg-tardif")
+    entreprise("urg-tardif")
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _pol(t), DECLS)
     pk_awa, auth_awa, _awa, _ = _membre(http, auth, {"staging": "signataire", "production": "signataire"}, "Awa", "awa@exemple.com", pk, auth)
@@ -296,11 +300,17 @@ async def test_recu_tardif_rattache_a_la_revue(serveur, http):
 
 
 @pytest.mark.asyncio
-async def test_agent_ancien_et_politique_sans_urgence(serveur, http):
+async def test_formule_agent_ancien_et_politique_sans_urgence(serveur, http):
     pk, auth = inscrire(http, "urg-limites")
+    entreprise("urg-limites", "equipe")
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _pol(t), DECLS)
-    # Agent d'avant le lot L (pas d'emergency_v) : il refuserait l'ordre en entier.
+    o = _preparer(http, auth)
+    assert o["urgence_offre"]["possible"] is False and o["urgence_offre"]["droit"] is False
+    r = http.post(f"/v1/ordres/{o['id']}/urgence", json={"justification": RAISON}, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "acces_urgence"
+    # Entreprise, mais agent d'avant le lot L (pas d'emergency_v) : il refuserait l'ordre en entier.
+    entreprise("urg-limites")
     ancienne = _pol(t)
     del ancienne["emergency_v"], ancienne["emergency"]
     ancienne["sha256"] = "ef" * 32
@@ -333,6 +343,11 @@ async def test_agent_ancien_et_politique_sans_urgence(serveur, http):
     mauvais = {**doc, "emergency": {**doc["emergency"], "bypass": ["trust"]}}
     assert http.post(f"/v1/politiques/agents/{a.id}/politique", json={"document": mauvais}, headers=auth).status_code == 422
     assert http.post(f"/v1/politiques/agents/{a.id}/politique", json={"document": doc}, headers=auth).status_code == 201
+    entreprise("urg-limites", "equipe")
+    assert (
+        http.post(f"/v1/politiques/agents/{a.id}/politique", json={"document": {**doc, "emergency": {**doc["emergency"], "duration": 1800}}}, headers=auth).status_code
+        == 402
+    )
     await ws.close()
 
 
@@ -343,6 +358,7 @@ async def test_carence_finie_a_l_heure_de_l_agent(serveur, http):
     from test_politiques import _inventaire
 
     pk, auth = inscrire(http, "urg-horloge")
+    entreprise("urg-horloge")
     t = int(time.time())
     pol = _pol(t, delai=3)
     pol["clock"] = t - 120  # l'agent retarde de 2 min sur le central
@@ -360,4 +376,30 @@ async def test_carence_finie_a_l_heure_de_l_agent(serveur, http):
     m = await _ordre(ws)
     assert json.loads(de64(m["envelope"]["order"]))["id"] == o["id"]
     assert urgence.carence_finie(None, t, t) and not urgence.carence_finie(None, t, t - 1)
+    await ws.close()
+
+
+@pytest.mark.asyncio
+async def test_section_figee_retiree_apres_retour_de_formule(serveur, http):
+    """Révision de D271 (2026-11-17) : après un retour d'Entreprise à Équipe, une politique « complète » (règles) avec une
+    section d'urgence est figée ; la retirer ou la restreindre se prépare toujours. Avant : 402, car retirer la section
+    comptait comme « serrer » la politique entière."""
+    pk, auth = inscrire(http, "urg-figee")
+    entreprise("urg-figee")
+    t = int(time.time())
+    regle = {"env": "production", "action": "payments.reconcile", "deny": True}
+    pol = {**_pol(t), "rules": [regle], "sha256": "ab" * 32}
+    a, ws = await _agent(serveur, http, auth, "kaloum-shop", pol, DECLS)
+    entreprise("urg-figee", "equipe")
+    doc = {"version": 1, "timezone": pol["timezone"], "windows": [], "rules": [regle]}
+    c = http.post(f"/v1/politiques/agents/{a.id}/comparer", json={"document": doc}, headers=auth).json()
+    assert c["fige"] is True and c["au_dela"] is False, c
+    assert http.post(f"/v1/politiques/agents/{a.id}/politique", json={"document": doc}, headers=auth).status_code == 201
+    # Restreindre la section (plus de signataires) : permis aussi ; l'élargir (fenêtre plus longue) : 402.
+    sec = pol["emergency"]
+    assert http.post(f"/v1/politiques/agents/{a.id}/politique", json={"document": {**doc, "emergency": {**sec, "signers": 3}}}, headers=auth).status_code == 201
+    assert http.post(f"/v1/politiques/agents/{a.id}/politique", json={"document": {**doc, "emergency": {**sec, "duration": 1800}}}, headers=auth).status_code == 402
+    # Serrer le reste (une règle de plus) reste au-delà de la formule : 402.
+    plus = {**doc, "rules": [regle, {"env": "production", "action": "escrow.release", "deny": True}]}
+    assert http.post(f"/v1/politiques/agents/{a.id}/politique", json={"document": plus}, headers=auth).status_code == 402
     await ws.close()

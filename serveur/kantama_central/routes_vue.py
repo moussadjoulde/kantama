@@ -94,7 +94,9 @@ async def vue_ensemble(c: Courant = Depends(courant), s: AsyncSession = Depends(
         # Temps de réponse : les sondes HTTP seulement. Une sonde « docker/<service> » (health.docker) mesure la durée
         # d'un « docker compose ps » sur le serveur, pas une réponse de l'application : la compter gonflait le p95
         # (plusieurs secondes sur un serveur chargé) sans rien dire de ce que voient les visiteurs.
-        latences = [int(x[2]) for sd in siennes if not sd.cle.startswith("docker/") for x in (sd.recentes or []) if len(x) >= 3 and x[1] and isinstance(x[2], int)]
+        latences = [
+            int(x[2]) for sd in siennes if not sd.cle.startswith("docker/") for x in (sd.recentes or []) if len(x) >= 3 and x[1] and isinstance(x[2], int)
+        ]
         deploiements = [d for d in ((a.inventaire or {}).get("deployments", []) if a else []) if isinstance(d, dict)]
         deploye = [d["current"]["at"] for d in deploiements if isinstance(d.get("current"), dict) and isinstance(d["current"].get("at"), int)]
         # Déploiement compose : le dernier déploiement réussi de l'agent.

@@ -6,7 +6,7 @@
 //
 //   pnpm build && node outils/domaine_navigateur.mjs AGENT DOSSIER_CAPTURES
 //
-// Parcours : espace + second appareil → agent enrôlé et approuvé par
+// Parcours : espace + second appareil → formule Entreprise (administration) → agent enrôlé et approuvé par
 // passkey → hôte inconnu refusé (421) → domaine ajouté, vérification par le faux DNS (NXDOMAIN puis trouvé) →
 // activation par passkey → core.rp.add signé à deux appareils, EXÉCUTÉ par l'agent → marque (aperçu en direct,
 // logo SVG malveillant assaini, couleur) → arrivée sur ops.localhost : passkey créée sur ce domaine →
@@ -120,7 +120,7 @@ async function main() {
     return o;
   }
 
-  etape("Espace, second appareil");
+  etape("Espace, second appareil, formule Entreprise");
   await aller("/inscription");
   await remplir("Adresse", "atelier");
   await remplir("Votre nom", "Ibrahima D.");
@@ -137,6 +137,13 @@ async function main() {
   await voir("Les agents ne le connaissent pas encore");
   await utiliser("pc");
   await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), true");
+  // Domaine refusé hors Entreprise (402), puis formule posée par l'administration.
+  const refus = await api("/v1/domaine", { method: "POST", body: JSON.stringify({ nom: DOMAINE }) });
+  verifier(refus.statut === 402 && refus.corps?.detail?.ressource === "domaine", "Solo : domaine personnalisé refusé (402, formule Entreprise)");
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", "atelier", "entreprise", "--raison", "essai du lot E"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
 
   etape("Agent réel enrôlé et approuvé par passkey");
   await aller("/agents?ajout=1");

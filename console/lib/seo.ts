@@ -84,7 +84,7 @@ function siteWeb(o: Origines): Ld {
   return { "@type": "WebSite", "@id": `${o.principal}/#site`, name: NOM, url: `${o.principal}/`, inLanguage: "fr", publisher: { "@id": `${o.principal}/#organisation` } };
 }
 
-/** Le logiciel et ses offres, telles que la page Tarifs les affiche (gratuites : 0 €, D411). */
+/** Le logiciel et ses offres, aux prix affichés sur la page Tarifs (en euros, par membre). Entreprise (sur devis) : sans prix. */
 function logiciel(o: Origines): Ld {
   const offres = tarifs.FORMULES.filter((f) => typeof f.mois === "number").map((f) => ({
     "@type": "Offer",

@@ -1,6 +1,6 @@
-"""Équipe (lot B, docs/protocole-central-agent.md §37 à §40) : invitation à usage unique et à échéance (sans limite
-de membres, D411), approbation par passkey, rôles par environnement (refus d'un préparateur), signataires distincts,
-retrait d'un membre (ordres core.member.remove). La garantie elle-même est
+"""Équipe (lot B, docs/protocole-central-agent.md §37 à §40) : invitation à usage unique et à échéance, limite de
+formule, approbation par passkey, rôles par environnement (refus d'un préparateur), signataires distincts, retrait
+d'un membre (ordres core.member.remove), retour à Solo sans rien supprimer ni bloquer. La garantie elle-même est
 chez l'agent (agent/internal/ordre/equipe_test.go) ; ici, le central applique la même règle et prépare les ordres."""
 
 import json
@@ -148,17 +148,24 @@ def _signer(http, auth, pk: Passkey, o: dict):
     return http.post(f"/v1/ordres/{o['id']}/approbations", json={"credential": pk.signer(de64(o["defi"]))}, headers=auth)
 
 
+def _rendre(http, auth):
+    """Termine l'essai Équipe pris par l'essai : `outils/formule.py echeances` (test_formules) parcourt toute la base."""
+    if http.get("/v1/formule", headers=auth).json()["formule"] != "solo":
+        assert http.post("/v1/formule/retour-solo", headers=auth).status_code == 200
+
+
 def _ordre(http, auth, oid: str) -> dict:
     return next(x for x in http.get("/v1/ordres", headers=auth).json() if x["id"] == oid)
 
 
-# ── Invitation : usage unique, échéance, approbation ─────────────────────────
+# ── Invitation : usage unique, échéance, limite de formule, approbation ──────
 @pytest.mark.asyncio
-async def test_invitation_usage_unique_et_echeance(http):
+async def test_invitation_usage_unique_echeance_et_limite(http):
     pk, auth = inscrire(http, "equipe-invitation")
-    # Sans limite de membres : l'invitation est toujours possible.
-    f = http.get("/v1/membres", headers=auth).json()["formule"]
-    assert f["membres"] is None and f["invitation_possible"] is True and f["depasse"] is False
+    # Solo : 1 membre, déjà là → l'invitation est refusée (402, lien vers la formule).
+    r = http.post("/v1/membres/invitations", json={}, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "membres"
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
     inv = _inviter(http, auth)
     assert len(inv["code"]) == 14 and inv["lien"].endswith(f"/invitation?code={inv['code']}") and inv["etat"] == "attente"
     c = http.post("/v1/invitations/consulter", json={"code": inv["code"].lower()})
@@ -200,6 +207,7 @@ async def test_invitation_usage_unique_et_echeance(http):
     types = [e["type"] for e in http.get("/v1/journal?derniers=200", headers=auth).json()]
     for t in ("membre.invite", "membre.rejoint", "membre.approuve", "membre.invitation_revoquee"):
         assert t in types, t
+    _rendre(http, auth)
 
 
 # ── Rôles par environnement : le préparateur ne signe pas ───────────────────
@@ -207,6 +215,7 @@ async def test_invitation_usage_unique_et_echeance(http):
 async def test_role_refuse_et_synchronisation_des_agents(serveur, http):
     pk, auth = inscrire(http, "equipe-roles")
     mac = _second_appareil(http, auth, "Mac")
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
     proprio = [{"id": _id(pk)[:16], "member": "", "label": "PC HP"}, {"id": _id(mac)[:16], "member": "", "label": "Mac"}]
     _, ws = await _agent(serveur, http, auth, {"keys": proprio, "members": []})
     roles = {"staging": "signataire", "production": "preparateur"}
@@ -246,6 +255,7 @@ async def test_role_refuse_et_synchronisation_des_agents(serveur, http):
     assert [x["action"] for x in r.json()["ordres"]] == ["core.member.set"]
     assert next(m for m in http.get("/v1/membres", headers=auth).json()["membres"] if m["nom"] == "Bob")["agents"][0]["a_jour"] is False
     await ws.close()
+    _rendre(http, auth)
 
 
 @pytest.mark.asyncio
@@ -253,6 +263,7 @@ async def test_agent_ancien_ne_recoit_jamais_un_membre(serveur, http):
     """Un agent qui ne déclare pas core.member.set croirait la passkey d'un membre au propriétaire : rien ne lui est
     préparé, la console dit de le mettre à jour ; la remise initiale ne donne que les passkeys du propriétaire."""
     pk, auth = inscrire(http, "equipe-ancien")
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
     a = AgentFactice()
     code = http.post("/v1/agents/codes", headers=auth).json()["code"]
     a.id = http.post("/v1/agents/enrolement", json=a.enrolement(code)).json()["agent_id"]
@@ -271,6 +282,7 @@ async def test_agent_ancien_ne_recoit_jamais_un_membre(serveur, http):
     awa = next(m for m in http.get("/v1/membres", headers=auth).json()["membres"] if m["nom"] == "Awa")
     assert awa["agents"][0]["gere"] is False and awa["agents"][0]["a_jour"] is False
     await ws.close()
+    _rendre(http, auth)
 
 
 # ── Signataires multiples : N membres DISTINCTS ──────────────────────────────
@@ -278,10 +290,13 @@ async def test_agent_ancien_ne_recoit_jamais_un_membre(serveur, http):
 async def test_signataires_distincts(serveur, http):
     pk, auth = inscrire(http, "equipe-signataires")
     mac = _second_appareil(http, auth, "Mac")
+    # Solo jamais passé à Équipe : une action à 2 membres distincts ne peut pas être réunie → 402, dit pourquoi.
     _, ws = await _agent(serveur, http, auth)
+    r = _preparer(http, auth, "payments.reconcile", params={"reference": "PAY-000001"})
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "signataires"
     # En préproduction (staging), signers vaut 1.
     assert _preparer(http, auth, "payments.reconcile", env="staging", params={"reference": "PAY-000001"}).status_code == 201
-    # En production, 2 membres distincts : l'espace n'en a qu'un, la préparation le dit (422).
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
     r = _preparer(http, auth, "payments.reconcile", params={"reference": "PAY-000002"})
     assert r.status_code == 422 and "2 membres distincts" in r.json()["detail"]
     awa, auth_awa, awa_id, _ = _membre(http, auth, {"production": "signataire", "staging": "signataire"}, "Awa", "awa@exemple.com", pk, auth)
@@ -307,12 +322,14 @@ async def test_signataires_distincts(serveur, http):
     evts = [e for e in http.get("/v1/journal?derniers=200", headers=auth).json() if e["type"] == "ordre.signe" and e["data"]["ordre"] == o["id"]]
     assert [e["data"]["nom"] for e in evts] == ["Ibrahima D.", "Awa"] and evts[-1]["data"]["membres_requis"] == 2
     await ws.close()
+    _rendre(http, auth)
 
 
 # ── Retrait d'un membre ──────────────────────────────────────────────────────
 @pytest.mark.asyncio
 async def test_retrait_d_un_membre(serveur, http):
     pk, auth = inscrire(http, "equipe-retrait")
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
     _, ws = await _agent(serveur, http, auth, {"keys": [{"id": _id(pk)[:16], "member": "", "label": "PC HP"}], "members": []})
     awa, auth_awa, awa_id, _ = _membre(http, auth, {"production": "signataire", "staging": "signataire"}, "Awa", "awa@exemple.com", pk, auth)
     # L'agent annonce Awa (ordres signés exécutés) ; Awa signe à moitié un ordre double.
@@ -352,6 +369,7 @@ async def test_retrait_d_un_membre(serveur, http):
     assert _signer(http, auth, pk, retrait).json()["statut"] in ("waiting", "sent")
     assert "membre.retire" in [e["type"] for e in http.get("/v1/journal?derniers=100", headers=auth).json()]
     await ws.close()
+    _rendre(http, auth)
 
 
 @pytest.mark.asyncio
@@ -360,6 +378,7 @@ async def test_retrait_signe_par_deux_passkeys_restantes(serveur, http):
     gouvernance restantes sur CET agent) ; l'agent l'impose, le central le suit (sinon il transmettait après une
     seule signature, et l'agent refusait)."""
     pk, auth = inscrire(http, "equipe-retrait-deux")
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
     mac = _second_appareil(http, auth, "Mac")
     proprio = [{"id": _id(pk)[:16], "member": "", "label": "PC HP"}, {"id": _id(mac)[:16], "member": "", "label": "Mac"}]
     _, ws = await _agent(serveur, http, auth, {"keys": proprio, "members": []})
@@ -385,3 +404,47 @@ async def test_retrait_signe_par_deux_passkeys_restantes(serveur, http):
     assert m.status_code == 201, m.text
     assert m.json()["niveau"] == "single" and m.json()["requises"] == 1
     await ws.close()
+    _rendre(http, auth)
+
+
+# ── Retour à Solo d'un espace Équipe de 3 membres ────────────────────────────
+@pytest.mark.asyncio
+async def test_retour_a_solo_ne_supprime_ni_ne_bloque(serveur, http):
+    pk, auth = inscrire(http, "equipe-solo")
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
+    _, ws = await _agent(serveur, http, auth)
+    awa, auth_awa, awa_id, _ = _membre(http, auth, {"production": "signataire", "staging": "signataire"}, "Awa", "awa@exemple.com", pk, auth)
+    _, _, bob_id, _ = _membre(http, auth, {"staging": "preparateur"}, "Bob", "bob@exemple.com", pk, auth)
+    attente = _inviter(http, auth, nom="Chérif")
+    # Un ordre à 2 membres distincts, signé à moitié avant le retour.
+    o = _preparer(http, auth, "payments.reconcile", params={"reference": "PAY-000010"}).json()
+    assert _signer(http, auth, pk, o).json()["statut"] == "draft"
+
+    assert http.post("/v1/formule/retour-solo", headers=auth).status_code == 200
+    f = http.get("/v1/formule", headers=auth).json()
+    assert f["formule"] == "solo" and f["usage"]["membres"] == 3 and f["depassements"] == ["membres"]
+    m = http.get("/v1/membres", headers=auth).json()
+    assert sorted(x["nom"] for x in m["membres"]) == ["Awa", "Bob", "Ibrahima D."]  # personne n'est supprimé
+    assert m["formule"]["depasse"] is True and m["formule"]["invitation_possible"] is False
+    # Plus d'invitation, et l'invitation en cours ne fait entrer personne.
+    assert http.post("/v1/membres/invitations", json={}, headers=auth).status_code == 402
+    pkc = Passkey()
+    opt = http.post("/v1/invitations/options", json={"code": attente["code"], "nom": "Chérif", "email": "cherif@exemple.com"})
+    assert opt.status_code == 200
+    v = http.post("/v1/invitations/verifier", json={"defi_id": opt.json()["defi_id"], "credential": pkc.creer(opt.json()["options"])})
+    assert v.status_code == 402 and v.json()["detail"]["ressource"] == "membres"
+    # Rôles figés : ils continuent de s'appliquer, mais ne changent plus.
+    r = http.put(f"/v1/membres/{bob_id}/roles", json={"roles": {"production": "signataire"}}, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "roles"
+    # Aucun ordre bloqué : l'ordre à 2 membres se termine, et un nouveau se prépare et se signe.
+    assert _signer(http, auth_awa, awa, o).json()["statut"] in ("waiting", "sent")
+    o2 = _preparer(http, auth, "payments.reconcile", params={"reference": "PAY-000011"})
+    assert o2.status_code == 201, o2.text
+    assert _signer(http, auth, pk, o2.json()).status_code == 200
+    assert _signer(http, auth_awa, awa, o2.json()).json()["statut"] in ("waiting", "sent")
+    # Retirer reste possible (cela ne fait que réduire).
+    r = http.post(f"/v1/membres/{bob_id}/retrait", json={"confirmation": _confirmer(http, auth, pk, "membre.retrait", bob_id)}, headers=auth)
+    assert r.status_code == 200
+    assert http.get("/v1/formule", headers=auth).json()["usage"]["membres"] == 2
+    await ws.close()
+    _rendre(http, auth)

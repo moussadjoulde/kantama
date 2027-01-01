@@ -90,4 +90,4 @@ async def purger(t: int | None = None, slugs: list[str] | None = None) -> list[d
 def vue(e: Espace) -> dict:
     """Pour l'écran Formule et l'Activité : ce que garde l'espace, et ce que garderait Solo."""
     occ, grp = retention_erreurs(e)
-    return {"activite_j": jours(e), "occurrences_erreurs_j": occ, "erreurs_j": grp}
+    return {"activite_j": jours(e), "occurrences_erreurs_j": occ, "erreurs_j": grp, "solo_j": formules.DROITS["solo"].retention_journaux_j}

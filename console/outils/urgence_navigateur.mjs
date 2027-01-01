@@ -190,6 +190,10 @@ actions:
   await remplir("mpreinte", empreinte);
   await cliquer("Approuver avec ma passkey");
   await jusqua(() => enrol.exitCode === 0, 30000, 250, "fin de l'enrôlement");
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", ESPACE, "entreprise", "--raison", "essai du lot L"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
   agent = lancer(AGENT, ["agent", "connecter", "--central", central, "--manifeste", manifeste, "--dossier", etat, "--sondes", "0", "--mesures", "0", "--sauvegardes", "0",
     "--connecteurs", "0", "--derive", "0", "--proxy-nom", `kantama-proxy-${ESSAI}`, "--reseau", `kantama-${ESSAI}`], { env: { ...process.env, KANTAMA_ESSAI: ESSAI } });
   await jusqua(async () => (await api("/v1/politiques")).corps?.agents?.[0]?.urgence_connue === true, 60000, 500, "agent annoncé, accès d'urgence connu");

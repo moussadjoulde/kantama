@@ -1,4 +1,4 @@
-"""Agent hors ligne (lot G, docs/protocole-central-agent.md §45) : ordres signés « en différé »,
+"""Agent hors ligne (lot G, docs/protocole-central-agent.md §45) : ordres signés « en différé » (Entreprise),
 fichier `.kantama-ordre`, rapports signés remontés par l'agent à sa reconnexion.
 
 Vrai central, vraie base ; agents factices Ed25519. Ce que l'AGENT garantit (validité signée appliquée par lui,
@@ -15,6 +15,7 @@ import pytest
 from conftest import inscrire
 from test_connexion import _attendre, _ouvrir
 from test_cycle import _enroler, _manifeste, _types, _verification, sql
+from test_domaine import entreprise
 from test_ordres import DECLARATIONS
 
 from kantama_central import hors_ligne
@@ -59,8 +60,9 @@ def test_vecteurs_ordre_differe():
             assert val["duree_s"] == contenu["expires_at"] - contenu["issued_at"]
 
 
-async def _agent_differe(serveur, http, slug: str, deferred_max: int | None = 72 * H):
+async def _agent_entreprise(serveur, http, slug: str, deferred_max: int | None = 72 * H, formule: str = "entreprise"):
     pk, auth = inscrire(http, slug)
+    entreprise(slug, formule)
     a = _enroler(http, auth)
     ws = await _ouvrir(serveur, a)
     assert json.loads(await ws.recv())["type"] == "ready"
@@ -86,15 +88,24 @@ def _signer(http, auth, pk: Passkey, o: dict) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_preparation_en_differe(serveur, http):
-    """La validité est dans les octets signés ; 5 minutes par défaut ; actions jamais différables ; agent ancien
-    signalé."""
-    pk, auth, a, ws = await _agent_differe(serveur, http, "hl-entreprise")
-    assert http.get("/v1/formule", headers=auth).json()["hors_ligne"]["droit"] is True
+async def test_preparation_refusee_hors_entreprise(serveur, http):
+    """Solo et Équipe : 402 à la préparation ET au passage « en différé » ; Entreprise : la validité est dans les
+    octets signés ; 5 minutes par défaut ; actions jamais différables ; agent ancien signalé."""
+    for formule in ("solo", "equipe"):
+        pk, auth, a, ws = await _agent_entreprise(serveur, http, f"hl-{formule}", formule=formule)
+        r = _preparer(http, auth, 24 * H)
+        assert r.status_code == 402 and r.json()["detail"]["ressource"] == "hors_ligne", r.text
+        o = _preparer(http, auth).json()
+        assert o["differe"] is None and o["expire_le"] - json.loads(de64(o["octets"]))["issued_at"] == 300
+        r = http.post(f"/v1/ordres/{o['id']}/differe", json={"duree_s": 24 * H}, headers=auth)
+        assert r.status_code == 402, r.text
+        assert http.get("/v1/formule", headers=auth).json()["hors_ligne"]["droit"] is False
+        await ws.close()
+
+    pk, auth, a, ws = await _agent_entreprise(serveur, http, "hl-entreprise")
     # Par défaut : 5 minutes, sans le champ.
     o = _preparer(http, auth).json()
     assert "deferred" not in json.loads(de64(o["octets"])) and o["differe"] is None
-    assert o["expire_le"] - json.loads(de64(o["octets"]))["issued_at"] == 300
     # En différé : le champ et la validité sont DANS les octets que chacun signe.
     o = _preparer(http, auth, 24 * H).json()
     c = json.loads(de64(o["octets"]))
@@ -128,7 +139,7 @@ async def test_preparation_en_differe(serveur, http):
     await ws.close()
 
     # Agent antérieur au lot G (n'annonce pas deferred_max) : il refuserait l'ordre → 409, signalé.
-    pk, auth, a, ws = await _agent_differe(serveur, http, "hl-ancien", deferred_max=None)
+    pk, auth, a, ws = await _agent_entreprise(serveur, http, "hl-ancien", deferred_max=None)
     r = _preparer(http, auth, 24 * H)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "agent_a_mettre_a_jour", r.text
     await ws.close()
@@ -136,7 +147,7 @@ async def test_preparation_en_differe(serveur, http):
 
 @pytest.mark.asyncio
 async def test_plafond_regle_par_l_espace(serveur, http):
-    pk, auth, a, ws = await _agent_differe(serveur, http, "hl-plafond")
+    pk, auth, a, ws = await _agent_entreprise(serveur, http, "hl-plafond")
     v = http.get("/v1/espace/hors-ligne", headers=auth).json()
     assert v == {"droit": True, "plafond_s": 72 * H, "max_s": 72 * H, "choix_s": [H, 6 * H, 24 * H, 48 * H, 72 * H], "min_s": H}
     r = http.put("/v1/espace/hors-ligne", json={"max_s": 24 * H}, headers=auth)
@@ -146,6 +157,8 @@ async def test_plafond_regle_par_l_espace(serveur, http):
     assert _preparer(http, auth, 24 * H).status_code == 201
     assert http.get("/v1/formule", headers=auth).json()["hors_ligne"]["max_s"] == 24 * H
     assert "espace.hors_ligne" in _types(http, auth)
+    entreprise("hl-plafond", "solo")
+    assert http.put("/v1/espace/hors-ligne", json={"max_s": 6 * H}, headers=auth).status_code == 402
     await ws.close()
 
 
@@ -206,7 +219,7 @@ async def _jusqua_type(ws, type_: str, delai: float = 5) -> dict | None:
 async def test_rapport_hors_ligne_dans_l_activite(serveur, http):
     """Ordre en différé signé pendant la coupure, téléchargé, appliqué par fichier ; à la reconnexion, le rapport
     signé entre à l'Activité et au journal chaîné avec sa vraie date ; le rejeu par la connexion ne change rien."""
-    pk, auth, a, ws = await _agent_differe(serveur, http, "hl-rapport")
+    pk, auth, a, ws = await _agent_entreprise(serveur, http, "hl-rapport")
     await ws.close()  # coupure : le serveur ne joint plus le central
     o = _preparer(http, auth, 24 * H).json()
     assert http.get(f"/v1/ordres/{o['id']}/fichier", headers=auth).status_code == 409  # pas encore signé
@@ -268,7 +281,7 @@ async def test_rapport_hors_ligne_dans_l_activite(serveur, http):
 async def test_rapport_falsifie_refuse(serveur, http):
     """Le central ne fabrique ni ne modifie un rapport : signature invalide → rien d'inscrit, pas d'accusé ; reçu
     d'un autre ordre, d'un autre agent, sans « via: file » → écarté (incohérent)."""
-    pk, auth, a, ws = await _agent_differe(serveur, http, "hl-faux")
+    pk, auth, a, ws = await _agent_entreprise(serveur, http, "hl-faux")
     await ws.close()
     o = _signer(http, auth, pk, _preparer(http, auth, 6 * H).json())
     octets = de64(o["octets"])
@@ -308,13 +321,16 @@ async def test_rapport_falsifie_refuse(serveur, http):
 
 
 @pytest.mark.asyncio
-async def test_ordres_en_differe_remis_a_la_reconnexion(serveur, http):
-    """Un ordre préparé ou signé en différé, agent déconnecté, reste valable jusqu'à son expiration signée : il se
-    signe, se télécharge, et l'agent le reçoit à sa reconnexion."""
-    pk, auth, a, ws = await _agent_differe(serveur, http, "hl-retour")
+async def test_retour_a_une_formule_inferieure(serveur, http):
+    """Un ordre déjà préparé ou signé en différé reste valable jusqu'à son expiration signée ; seule la préparation
+    d'un NOUVEL ordre en différé est refusée (402)."""
+    pk, auth, a, ws = await _agent_entreprise(serveur, http, "hl-retour")
     await ws.close()
     signe = _signer(http, auth, pk, _preparer(http, auth, 24 * H).json())
     brouillon = _preparer(http, auth, 48 * H).json()
+    entreprise("hl-retour", "solo")
+    assert _preparer(http, auth, 24 * H).status_code == 402
+    assert http.post(f"/v1/ordres/{_preparer(http, auth).json()['id']}/differe", json={"duree_s": 6 * H}, headers=auth).status_code == 402
     # Le brouillon en différé se signe encore ; les deux se téléchargent.
     signe2 = _signer(http, auth, pk, brouillon)
     assert signe2["statut"] == "waiting" and signe2["differe"]["duree_s"] == 48 * H

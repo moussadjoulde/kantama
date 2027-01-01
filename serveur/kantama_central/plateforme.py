@@ -1,6 +1,6 @@
 """Réglages de la plateforme entière (table reglages_plateforme), posés depuis le back-office opérateur.
 
-Lus partout (authentification : mode maintenance ; connexion des agents : version minimale
+Lus partout (authentification : mode maintenance ; connexion des agents : version minimale ; facturation : prix
 publics), d'où un cache relu au plus toutes les CACHE_S secondes : une requête de la console ne coûte pas une
 lecture de plus, et un changement fait depuis le back-office vaut tout de suite (le cache est remplacé à l'écriture).
 Aucun import du reste de l'application ici (auth, operateur et facturation l'importent).
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .modeles import ReglagePlateforme
 
 CACHE_S = 5
+PRIX = ("prix_eur_membre_mois", "prix_eur_membre_an", "prix_gnf_membre_mois", "prix_gnf_membre_an")
 DEFAUTS: dict = {
     "inscriptions_ouvertes": True,
     "annonce": "",
@@ -25,12 +26,14 @@ DEFAUTS: dict = {
     "maintenance_message": "",
     # Version minimale d'agent (ex. « 1.4.0 ») : un agent plus ancien est refusé à la connexion. Vide : aucune exigence.
     "agent_version_min": "",
+    # Prix publics des formules standard, en unités mineures ; None : celui de la configuration du serveur.
+    **dict.fromkeys(PRIX),
 }
 _cache: dict = {"at": 0.0, "v": dict(DEFAUTS)}
 
 
 def courants() -> dict:
-    """Dernières valeurs connues (sans requête) : pour le code synchrone."""
+    """Dernières valeurs connues (sans requête) : pour le code synchrone (prix)."""
     return _cache["v"]
 
 

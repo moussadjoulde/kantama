@@ -90,7 +90,7 @@ export default function Provisionnement() {
       <div className="tt">
         <div>
           <h1>Provisionnement (SCIM)</h1>
-          <p>Le fournisseur d&apos;identité crée, désactive et retire les membres · un départ se signe chez les agents</p>
+          <p>Le fournisseur d&apos;identité crée, désactive et retire les membres · formule Entreprise · un départ se signe chez les agents</p>
         </div>
       </div>
 

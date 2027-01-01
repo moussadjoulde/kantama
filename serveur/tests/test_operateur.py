@@ -64,14 +64,15 @@ def test_lectures_et_gestes(serveur, http):
     lst = http.get("/v1/operateur/espaces", params={"q": "op-client-b"}, headers=op).json()["espaces"]
     assert [e["slug"] for e in lst] == ["op-client-b"] and lst[0]["etat"] == "actif" and lst[0]["membres"] == 1
     d = http.get(f"/v1/operateur/espaces/{esp_c}", headers=op).json()
-    assert d["usage"]["membres"] == {"utilise": 1} and d["membres"][0]["passkeys"] == 1
-    assert not {"formule", "formules", "factures"} & set(d)  # Kantama est gratuit (D411) : plus de formule ni de facture
+    assert d["formule"]["nom"] == "solo" and d["usage"]["membres"]["utilise"] == 1 and d["membres"][0]["passkeys"] == 1
     assert "cle_cose" not in str(d) and "cle_spki" not in str(d) and "jeton" not in str(d)
     u = http.get(f"/v1/operateur/utilisateurs/{uid_c}", headers=op).json()
     assert u["email"] == "op-client-b@exemple.com" and len(u["passkeys"]) == 1 and len(u["sessions"]) == 1
     assert set(u["passkeys"][0]) == {"libelle", "cree_le", "utilise_le", "suspendue"}  # jamais la clé
     assert http.get("/v1/operateur/utilisateurs", params={"q": "op-client-b"}, headers=op).json()["utilisateurs"][0]["id"] == uid_c
     assert "agents" in http.get("/v1/operateur/agents", params={"hors_ligne": True}, headers=op).json()
+    f = http.get("/v1/operateur/facturation", headers=op).json()
+    assert {"mois", "factures", "paiements"} <= set(f)
 
     # Geste sans confirmation : refusé (428), rien ne change.
     r = http.post(f"/v1/operateur/espaces/{esp_c}/suspension", json={"motif": "impayé"}, headers=op)
@@ -104,6 +105,20 @@ def test_lectures_et_gestes(serveur, http):
     r = http.post(f"/v1/operateur/espaces/{esp_c}/reactivation", json={"confirmation": _confirmer(http, op, pk_op, "reactiver", esp_c)}, headers=op)
     assert r.status_code == 200 and r.json()["etat"] == "actif"
 
+    # Formule : changée par le même chemin que la commande d'administration.
+    r = http.post(
+        f"/v1/operateur/espaces/{esp_c}/formule",
+        json={"formule": "equipe", "raison": "geste commercial", "confirmation": _confirmer(http, op, pk_op, "formule", esp_c)},
+        headers=op,
+    )
+    assert r.status_code == 200 and r.json()["vers"] == "equipe"
+    d = http.get(f"/v1/operateur/espaces/{esp_c}", headers=op).json()
+    assert d["formule"]["nom"] == "equipe" and d["formule"]["origine"] == "administration"
+    # Pas en essai : rien à prolonger.
+    assert (
+        http.post(f"/v1/operateur/espaces/{esp_c}/essai", json={"jours": 7, "confirmation": _confirmer(http, op, pk_op, "essai", esp_c)}, headers=op).status_code == 409
+    )
+
     # Verrouiller un compte : plus aucune session, plus de connexion ; déverrouiller.
     _, client2 = inscrire(http, "op-client-c")
     uid_c2, _ = _ids(http, client2)
@@ -133,6 +148,7 @@ def test_lectures_et_gestes(serveur, http):
     assert {
         "operateur.espace_suspendu",
         "operateur.espace_reactive",
+        "operateur.formule",
         "operateur.compte_verrouille",
         "operateur.compte_deverrouille",
         "operateur.sessions_revoquees",

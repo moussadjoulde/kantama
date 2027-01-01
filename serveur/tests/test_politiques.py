@@ -1,6 +1,6 @@
 """Politiques signées (lot I, docs/protocole-central-agent.md §47) : ce que fait le CENTRAL — reflet de la politique
 annoncée par l'agent, verdict affiché avant la signature (sans jamais bloquer l'ordre), préparation du gel en un geste,
-de la politique (pièce jointe dont l'ordre signe l'empreinte), niveaux serrer / desserrer, fin des gels.
+de la politique (pièce jointe dont l'ordre signe l'empreinte), niveaux serrer / desserrer, formule, fin des gels.
 
 Vrai central, vraie base ; agents factices Ed25519. Ce que l'AGENT garantit (gel appliqué quel que soit le transport,
 desserrer à deux appareils, politique non signée ignorée, survie au redémarrage) est essayé sur le vrai code de l'agent
@@ -15,6 +15,7 @@ import pytest
 from conftest import inscrire
 from test_connexion import _attendre, _ouvrir
 from test_cycle import _enroler, _manifeste, _signer, _types, sql
+from test_domaine import entreprise
 from test_ordres import DECLARATIONS
 
 from kantama_central import politiques
@@ -91,7 +92,7 @@ async def test_reflet_verdict_avant_signature_jamais_bloquant(serveur, http):
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _politique(t, gels=[("production", t + 2 * H, "Campagne Tabaski")]))
     v = http.get("/v1/politiques", headers=auth).json()
-    assert v["droit"] == "completes" and v["secours"] == list(politiques.SECOURS)
+    assert v["droit"] == "gel" and v["secours"] == list(politiques.SECOURS)
     ag = v["agents"][0]
     assert ag["applique"] is True and ag["politique"]["freezes"][0]["reason"] == "Campagne Tabaski"
     assert ag["maintenant"]["production"]["etat"] == "refuse" and ag["maintenant"]["staging"]["etat"] == "permis"
@@ -130,6 +131,7 @@ async def test_gel_en_un_geste_agent_ancien_signale(serveur, http):
     """Gel en un geste : un core.freeze.set par agent qui applique les politiques ; un agent ancien est dit
     « à mettre à jour », jamais présenté comme protégé ; la levée se signe à deux appareils."""
     pk, auth = inscrire(http, "pol-gel")
+    entreprise("pol-gel", "equipe")  # deux agents (Solo : deux au plus)
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _politique(t))
     vieux, ws2 = await _agent(serveur, http, auth, "ancien", None, DECLARATIONS)
@@ -159,14 +161,17 @@ async def test_gel_en_un_geste_agent_ancien_signale(serveur, http):
     assert r.status_code == 201, r.text
     assert r.json()["ordres"][0]["niveau"] == "double" and r.json()["ordres"][0]["requises"] == 2
     assert http.post("/v1/politiques/degel", json={"env": "staging"}, headers=auth).status_code == 409
+    # Les ordres de politique sont de la gouvernance : jamais en différé.
+    entreprise("pol-gel")
     await ws.close()
     await ws2.close()
 
 
 @pytest.mark.asyncio
-async def test_politique_jointe_et_niveaux(serveur, http):
+async def test_politique_jointe_niveaux_et_formule(serveur, http):
     """core.policy.set : pièce jointe dont l'ordre signe l'empreinte, transmise à côté de l'enveloppe ; une passkey
-    pour serrer, deux pour desserrer ; la politique se desserre ou s'efface."""
+    pour serrer, deux pour desserrer ; formule : plages en Équipe, règles en Entreprise ; après un retour de formule,
+    la politique se desserre ou s'efface, jamais ne s'étend."""
     pk, auth = inscrire(http, "pol-doc")
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", _politique(t))
@@ -174,6 +179,10 @@ async def test_politique_jointe_et_niveaux(serveur, http):
     regles = [{"env": "production", "action": "escrow.release", "min_signers": 2}]
     doc = {"version": 1, "timezone": "Africa/Conakry", "windows": plages, "rules": []}
     url = f"/v1/politiques/agents/{a.id}"
+    # Solo : gel seulement.
+    r = http.post(f"{url}/politique", json={"document": doc}, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "politiques" and r.json()["detail"]["requis"] == "plages", r.text
+    entreprise("pol-doc", "equipe")
     # Mal formés : refusés avant toute signature (l'agent refuserait).
     for mauvais in (
         {**doc, "timezone": "heure de Conakry"},
@@ -184,7 +193,7 @@ async def test_politique_jointe_et_niveaux(serveur, http):
         {**doc, "emergency": {}},
     ):
         assert http.post(f"{url}/politique", json={"document": mauvais}, headers=auth).status_code == 422, mauvais
-    # Plages, serrer (rien avant) → une passkey ; pièce jointe et empreinte signée.
+    # Équipe : plages, serrer (rien avant) → une passkey ; pièce jointe et empreinte signée.
     r = http.post(f"{url}/politique", json={"document": doc}, headers=auth)
     assert r.status_code == 201, r.text
     assert r.json()["comparaison"]["niveau"] == "single" and r.json()["comparaison"]["desserre"] == []
@@ -196,6 +205,9 @@ async def test_politique_jointe_et_niveaux(serveur, http):
     _signer(http, auth, pk, o)
     m = await _ordre_recu(ws)
     assert de64(m["attachment"]) == piece
+    # Règles : Entreprise.
+    assert http.post(f"{url}/politique", json={"document": {**doc, "rules": regles}}, headers=auth).json()["detail"]["requis"] == "completes"
+    entreprise("pol-doc")
     await _inventaire(ws, http, auth, "kaloum-shop", {**_politique(t, plages=plages, regles=regles, ouvert={"production": [[t - 60, t + H]]}), "sha256": "aa" * 32})
     # Desserrer (plage élargie, règle retirée) : deux appareils ; comparer le dit avant de préparer.
     large = {**doc, "windows": [{**plages[0], "from": "07:00"}], "rules": []}
@@ -210,7 +222,14 @@ async def test_politique_jointe_et_niveaux(serveur, http):
         headers=auth,
     )
     assert e.json()["membres_requis"] == 2 and e.json()["politique"]["min_signers"] == 2
-    # Se desserrer ou s'effacer.
+    # Retour à Solo : la politique reste chez l'agent ; se desserrer ou s'effacer, oui ; s'étendre, non.
+    entreprise("pol-doc", "solo")
+    assert (
+        http.post(
+            f"{url}/politique", json={"document": {**doc, "rules": [*regles, {"env": "production", "action": "payments.reconcile", "deny": True}]}}, headers=auth
+        ).status_code
+        == 402
+    )
     assert http.post(f"{url}/politique", json={"document": {**doc, "rules": []}}, headers=auth).status_code == 201
     assert http.post(f"{url}/effacer", headers=auth).json()["ordres"][0]["niveau"] == "double"
     assert "ordre.prepare" in _types(http, auth)

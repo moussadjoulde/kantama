@@ -5,7 +5,7 @@
 //
 // L'agent joint le central par un relais TCP local que l'essai coupe et rouvre : c'est la « coupure » (le
 // processus de l'agent continue de tourner, comme sur un serveur dont le réseau tombe). Parcours : espace par
-// passkey, agent enrôlé ;  agent coupé du central ;
+// passkey, agent enrôlé ; en Solo, pas de choix « en différé » ; formule Entreprise ; agent coupé du central ;
 // ordre préparé, validité « 24 h · en différé » choisie dans le tiroir (dans les octets signés), signé ; fichier
 // .kantama-ordre téléchargé par Chrome ; `kantama agent appliquer` sur le serveur (busybox) ; reconnexion :
 // reçu signé remonté, « Appliqué hors ligne » dans l'Activité ; le central, qui avait l'ordre en attente, le
@@ -140,8 +140,18 @@ actions:
     await attendre(400);
   };
 
-  etape("Droit hors ligne ouvert à tous (Kantama est gratuit)");
-  verifier((await cdp.eval("fetch('/v1/espace/hors-ligne').then(r => r.json())")).droit === true, "droit hors ligne présent dès la création de l'espace");
+  etape("Solo : le choix « en différé » n'est pas proposé");
+  await preparer("solo");
+  await attendre(1200); // le tiroir a lu le droit de l'espace (GET /v1/espace/hors-ligne)
+  const solo = await texteTiroir();
+  verifier(!/Validité signée/.test(solo) && !/En différé/.test(solo), "Solo : ni choix de validité ni « en différé » dans le tiroir");
+  verifier((await cdp.eval("fetch('/v1/espace/hors-ligne').then(r => r.json())")).droit === false, "Solo : droit hors ligne absent");
+  await cliquer("^Refuser$");
+  await fermer();
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", ESPACE, "entreprise", "--raison", "essai du lot G"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
 
   etape("Coupure : le serveur ne joint plus le central (l'agent continue de tourner)");
   await couperRelais();

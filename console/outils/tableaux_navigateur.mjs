@@ -103,23 +103,24 @@ async function main() {
   verifier(cpu.valeurs.length === 60 && cpu.valeurs.filter((x) => x !== null).length >= 1 && cpu.valeurs.includes(null), `processeur réel tracé (${cpu.valeurs.filter((x) => x !== null).length} cases mesurées, les autres vides)`);
   await capturer("tableaux-trace");
 
-  etape("Série non gardée refusée ; tableaux sans limite ; modification et retrait");
+  etape("Série non gardée refusée ; limite de Solo ; modification et retrait");
   const refus = await api(`/v1/projets/${PROJET}/tableaux`, "POST", { nom: "x", fenetre: 3600, panneaux: [{ titre: "x", series: [{ cle: "prom", etiquette: "pile/inconnue" }] }] });
   verifier(refus.statut === 422, "série que le central ne garde pas : refusée (422)");
   for (const n of ["Deux", "Trois"]) await api(`/v1/projets/${PROJET}/tableaux`, "POST", { nom: n, fenetre: 3600, panneaux: [] });
   const quatre = await api(`/v1/projets/${PROJET}/tableaux`, "POST", { nom: "Quatre", fenetre: 3600, panneaux: [] });
-  verifier(quatre.statut === 201, "quatrième tableau créé : plus de limite (Kantama est gratuit)");
+  verifier(quatre.statut === 402 && quatre.corps?.detail?.ressource === "tableaux", "quatrième tableau refusé en Solo (402)");
   await aller(`/projets/${PROJET}/tableaux`);
-  verifier(await ev("[...document.querySelectorAll('button')].some((b) => /Nouveau tableau/.test(b.innerText) && !b.disabled)"), "« Nouveau tableau » toujours permis");
+  await voir("3 sur 3 dans l'espace");
+  verifier(await ev("[...document.querySelectorAll('button')].some((b) => /Nouveau tableau/.test(b.innerText) && b.disabled)"), "« Nouveau tableau » grisé à la limite");
   await cliquer("^Modifier");
   await remplir("Nom", "Production (24 h)");
   await remplir("Fenêtre", "86400");
   await cliquer("^Enregistrer");
   await voir("Production \\(24 h\\)");
-  verifier(true, "modification enregistrée");
+  verifier(true, "modification permise à la limite");
   await cliquer("^Modifier");
   await cliquer("^Retirer le tableau");
-  await jusqua(async () => (await api(`/v1/projets/${PROJET}/tableaux`)).corps.usage === 3, 15000, 500, "retrait");
+  await jusqua(async () => (await api(`/v1/projets/${PROJET}/tableaux`)).corps.usage === 2, 15000, 500, "retrait");
   const j = ((await api("/v1/journal?derniers=100")).corps ?? []).filter((e) => e.type.startsWith("tableau."));
   verifier(j.some((e) => e.type === "tableau.modifie") && j.some((e) => e.type === "tableau.retire"), `journal : ${j.length} événements de tableau`);
 }

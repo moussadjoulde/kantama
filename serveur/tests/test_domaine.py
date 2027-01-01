@@ -10,7 +10,7 @@ import json
 import pytest
 from conftest import FAUX_DNS, inscrire
 from test_connexion import _attendre, _ouvrir
-from test_cycle import _enroler, _manifeste
+from test_cycle import _enroler, _manifeste, sql
 from test_equipe import _confirmer
 from test_ordres import DECLARATIONS
 
@@ -52,6 +52,10 @@ TRUST_ADD = {
 def H(hote: str) -> dict:
     """En-tête posé par le relais de la console : l'hôte demandé par le navigateur."""
     return {"X-Kantama-Hote": hote}
+
+
+def entreprise(slug: str, formule: str = "entreprise") -> None:
+    sql("UPDATE espaces SET formule = $1 WHERE slug = $2", formule, slug)
 
 
 def _ajouter_verifier(http, auth, nom: str) -> dict:
@@ -102,6 +106,7 @@ def _connexion(http, pk: Passkey, hote: str | None = None) -> dict:
 # ── Vérification DNS (faux serveur local) ─────────────────────────────────────
 def test_verification_dns(http):
     pk, auth = inscrire(http, "dom-dns")
+    entreprise("dom-dns")
     r = http.post("/v1/domaine", json={"nom": "https://Ops.Dns-Essai.com/console"}, headers=auth)
     assert r.status_code == 201, r.text
     d = r.json()["domaine"]
@@ -138,6 +143,7 @@ def test_verification_dns(http):
 
 def test_noms_refuses(http):
     _, auth = inscrire(http, "dom-noms")
+    entreprise("dom-noms")
     for nom in ("localhost", "127.0.0.1", "10.0.0.1", "x", "ops.localhost", "evil.localhost", "-a.com", "a..com", "exemple"):
         r = http.post("/v1/domaine", json={"nom": nom}, headers=auth)
         assert r.status_code == 422, (nom, r.text)
@@ -147,6 +153,8 @@ def test_noms_refuses(http):
 def test_domaine_deja_pris(http):
     _, auth_a = inscrire(http, "dom-pris-a")
     _, auth_b = inscrire(http, "dom-pris-b")
+    entreprise("dom-pris-a")
+    entreprise("dom-pris-b")
     nom = "pris.client-essai.com"
     # B le demande d'abord sans le prouver : cela n'empêche pas A (pas d'accaparement d'un nom).
     rb = http.post("/v1/domaine", json={"nom": nom}, headers=auth_b)
@@ -159,6 +167,7 @@ def test_domaine_deja_pris(http):
     assert v.status_code == 409 and v.json()["detail"]["code"] == "domaine_pris", v.text
     # Un troisième espace ne peut même plus le demander.
     _, auth_c = inscrire(http, "dom-pris-c")
+    entreprise("dom-pris-c")
     r = http.post("/v1/domaine", json={"nom": nom.upper()}, headers=auth_c)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "domaine_pris"
     # Un espace n'a qu'un domaine.
@@ -168,6 +177,7 @@ def test_domaine_deja_pris(http):
 # ── Aucun hôte non vérifié ──────────────────────────────────────────────────────
 def test_hote_non_verifie_refuse(http):
     pk, auth = inscrire(http, "dom-hote")
+    entreprise("dom-hote")
     nom = "ops.hote-essai.com"
     # Hôte quelconque (injection de l'en-tête Host) : 421 sur toute route, même sans session.
     for chemin, methode in (("/v1/hote", "GET"), ("/v1/session/options", "POST"), ("/v1/sante", "GET"), ("/v1/moi", "GET")):
@@ -197,6 +207,7 @@ def test_hote_non_verifie_refuse(http):
 # ── Une session par domaine ─────────────────────────────────────────────────────
 def test_sessions_isolees_par_domaine(http):
     pk, auth = inscrire(http, "dom-session")
+    entreprise("dom-session")
     nom = "ops.session-essai.com"
     _activer(http, auth, pk, nom)
     pkd, auth_d = _arriver(http, auth, pk, nom)
@@ -251,6 +262,7 @@ SVG_MALVEILLANT = b"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http:
 
 def test_logo_svg_malveillant_assaini(http):
     _, auth = inscrire(http, "dom-logo")
+    entreprise("dom-logo")
     r = http.put("/v1/marque/logo", content=SVG_MALVEILLANT, headers={**auth, "Content-Type": "image/svg+xml"})
     assert r.status_code == 200, r.text
     retires = r.json()["retires"]
@@ -295,10 +307,42 @@ def test_logo_svg_malveillant_assaini(http):
     assert r.json()["marque"]["propulse_par"] == "Kantama"
 
 
+# ── Formule : Entreprise seulement ; un retour ne coupe rien (domaine figé) ─────
+def test_limite_de_formule(http):
+    pk, auth = inscrire(http, "dom-formule")
+    # Solo, puis Équipe : 402 sur le domaine et la marque.
+    for f in ("solo", "equipe"):
+        entreprise("dom-formule", f)
+        r = http.post("/v1/domaine", json={"nom": "ops.formule-essai.com"}, headers=auth)
+        assert r.status_code == 402 and r.json()["detail"]["code"] == "limite_formule" and r.json()["detail"]["ressource"] == "domaine"
+        assert http.put("/v1/marque", json={"nom": "X"}, headers=auth).status_code == 402
+        assert http.put("/v1/marque/logo", content=b'<svg xmlns="http://www.w3.org/2000/svg"/>', headers={**auth, "Content-Type": "image/svg+xml"}).status_code == 402
+        assert http.get("/v1/domaine", headers=auth).json()["droit"] is False
+    entreprise("dom-formule")
+    nom = "ops.formule-essai.com"
+    _activer(http, auth, pk, nom)
+    assert http.put("/v1/marque", json={"nom": "Ops", "couleur": "#7B8EFF"}, headers=auth).status_code == 200
+    pkd, auth_d = _arriver(http, auth, pk, nom)
+    # Retour à Solo : rien n'est coupé. Le domaine est servi, on s'y connecte, la marque reste, figée.
+    entreprise("dom-formule", "solo")
+    assert http.get("/v1/hote", headers=H(nom)).json()["marque"]["nom"] == "Ops"
+    assert http.get("/v1/moi", headers=auth_d).status_code == 200
+    assert _connexion(http, pkd, nom).status_code == 200
+    http.cookies.clear()
+    v = http.get("/v1/domaine", headers=auth).json()
+    assert v["fige"] is True and v["domaine"]["actif_le"] and v["marque"]["figee"] is True
+    # Plus de changement…
+    assert http.put("/v1/marque", json={"nom": "Autre"}, headers=auth).status_code == 402
+    # … mais un nouvel appareil sur le domaine reste possible (ne bloquer personne), et retirer reste permis.
+    _arriver(http, auth, pk, nom, "Second PC")
+    assert http.delete("/v1/marque/logo", headers=auth).status_code == 200
+
+
 # ── Bascule sans casse : ancienne passkey, ancien agent, ordre signé pour l'agent ─
 @pytest.mark.asyncio
 async def test_bascule_sans_casse(serveur, http):
     pk, auth = inscrire(http, "dom-bascule")
+    entreprise("dom-bascule")
     # Un second appareil principal (core.rp.add se signe à deux appareils, comme une passkey).
     pk2 = Passkey()
     o = http.post("/v1/passkeys/options", json={"libelle": "Mac"}, headers=auth)

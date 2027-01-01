@@ -50,6 +50,7 @@ async def test_changement_de_domaine_principal(serveur, http):
 
     avant = {k: os.environ.get(k) for k in ("KANTAMA_RP_ID", "KANTAMA_ORIGINES", "KANTAMA_RP_ANCIENS")}
     pk, auth = inscrire(http, "dp-transition")
+    sql("UPDATE espaces SET formule = 'entreprise' WHERE slug = 'dp-transition'")
     pk2 = Passkey()
     o = http.post("/v1/passkeys/options", json={"libelle": "Mac"}, headers=auth)
     assert http.post("/v1/passkeys/verifier", json={"defi_id": o.json()["defi_id"], "credential": pk2.creer(o.json()["options"])}, headers=auth).status_code == 201

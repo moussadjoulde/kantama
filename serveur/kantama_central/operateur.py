@@ -38,7 +38,9 @@ from .modeles import (
     Alerte,
     Espace,
     Evenement,
+    Facture,
     Ordre,
+    Paiement,
     Passkey,
     Projet,
     ReglagePlateforme,
@@ -52,13 +54,13 @@ publique = APIRouter(prefix="/v1/plateforme", tags=["plateforme"])
 DEMARRE_LE = int(time.time())
 EN_LIGNE_S = 120  # un agent dont le dernier battement a moins de 2 minutes est « en ligne »
 GESTES = {
-    "suspendre", "reactiver", "sessions", "verrou", "reglages",
+    "suspendre", "reactiver", "formule", "essai", "sessions", "verrou", "reglages",
     # V2
-    "creation", "agent", "operateurs",
+    "forfait", "contrat", "derogation", "prix", "facture", "promo", "creation", "agent", "operateurs",
 }  # fmt: skip
 INTROUVABLE = HTTPException(404, "Not Found")
-# Équipe d'opérateurs (V2) : « support » lit tout et n'agit sur rien ; « finance » (rôle gardé depuis que
-# Kantama est gratuit, D411) gère l'équipe et les exports ; « administrateur » agit sur tout. KANTAMA_OPERATEURS reste la
+# Équipe d'opérateurs (V2) : « support » lit tout et n'agit sur rien ; « finance » agit sur l'argent (forfaits,
+# contrats, dérogations, prix, factures, codes promo) ; « administrateur » agit sur tout. KANTAMA_OPERATEURS reste la
 # racine : ses adresses sont administrateurs et ne se retirent pas depuis le back-office.
 ROLES = ("support", "finance", "administrateur")
 SUFFIT = {"finance": ("finance", "administrateur"), "administrateur": ("administrateur",)}
@@ -103,6 +105,7 @@ def acces(besoin: str):
 
 
 ADMIN = acces("administrateur")
+FINANCE = acces("finance")
 
 
 # ── Réglages de la plateforme ───────────────────────────────────────────────
@@ -110,8 +113,8 @@ DEFAUTS = plateforme.DEFAUTS
 
 
 async def lire_reglages(s: AsyncSession) -> dict:
-    """Réglages généraux de la plateforme."""
-    return dict(await plateforme.lire(s, frais=True))
+    """Réglages généraux (les prix ont leur propre route : /v1/operateur/prix)."""
+    return {k: v for k, v in (await plateforme.lire(s, frais=True)).items() if k not in plateforme.PRIX}
 
 
 async def exiger_inscriptions_ouvertes(s: AsyncSession) -> None:
@@ -154,7 +157,15 @@ def _auteur(c: Courant) -> dict:
 # ── Vue d'ensemble ──────────────────────────────────────────────────────────
 @r.get("/moi")
 async def moi(req: Request, c: Courant = Depends(operateur)):
-    return {"email": c.utilisateur.email, "nom": c.utilisateur.nom, "role": req.state.role_operateur}
+    from . import formules
+
+    return {"email": c.utilisateur.email, "nom": c.utilisateur.nom, "role": req.state.role_operateur,
+            "offre": "payante" if formules.payante() else "libre"}
+
+
+def _debut_mois(t: int) -> int:
+    g = time.gmtime(t)
+    return int(time.mktime((g.tm_year, g.tm_mon, 1, 0, 0, 0, 0, 0, 0)) - time.timezone)
 
 
 @r.get("/vue")
@@ -176,6 +187,9 @@ async def vue(c: Courant = Depends(operateur), s: AsyncSession = Depends(session
         return {k: n for k, n in (await s.execute(q)).all()}
 
     alertes = (await s.execute(select(func.count()).select_from(Alerte).where(Alerte.resolue_le.is_(None)))).scalar_one()
+    debut = _debut_mois(t)
+    q = select(Facture.devise, func.sum(Facture.total)).where(Facture.etat == "payee", Facture.payee_le >= debut).group_by(Facture.devise)
+    revenus = [{"devise": d, "total": int(n or 0)} for d, n in (await s.execute(q)).all()]
     # Tête Alembic appliquée (absente d'une base créée sans migrations : essais).
     tete = None
     if (await s.execute(text("SELECT to_regclass('alembic_version')"))).scalar_one_or_none():
@@ -187,6 +201,7 @@ async def vue(c: Courant = Depends(operateur), s: AsyncSession = Depends(session
         "agents": {"approuves": approuves, "en_ligne": en_ligne},
         "ordres": {"h24": await ordres_depuis(t - 86400), "j7": await ordres_depuis(t - 7 * 86400)},
         "alertes_ouvertes": alertes,
+        "revenus_mois": revenus,
         "central": {"version": os.environ.get("KANTAMA_VERSION") or None, "alembic": tete, "base_octets": int(taille), "demarre_le": DEMARRE_LE, "maintenant": t},
     }
 
@@ -226,6 +241,8 @@ async def espaces(q: str = "", c: Courant = Depends(operateur), s: AsyncSession 
                 "id": e.id,
                 "slug": e.slug,
                 "nom": e.nom,
+                "formule": e.formule,
+                "formule_libelle": formules.droits(e).libelle,
                 "etat": _etat_espace(e),
                 "cree_le": e.cree_le,
                 "membres": membres.get(e.id, 0),
@@ -246,7 +263,9 @@ async def _espace(s: AsyncSession, espace_id: str) -> Espace:
 @r.get("/espaces/{espace_id}")
 async def espace(espace_id: str, c: Courant = Depends(operateur), s: AsyncSession = Depends(session, scope="function")):
     e = await _espace(s, espace_id)
+    d = formules.droits(e)
     u = await formules.usage(s, e.id)
+    t = maintenant()
     membres = (await s.execute(select(Utilisateur).where(Utilisateur.espace_id == e.id).order_by(Utilisateur.cree_le))).scalars().all()
     pk = dict(
         (
@@ -260,6 +279,7 @@ async def espace(espace_id: str, c: Courant = Depends(operateur), s: AsyncSessio
     )
     projets = (await s.execute(select(Projet).where(Projet.espace_id == e.id, Projet.retire_le.is_(None)).order_by(Projet.nom))).scalars().all()
     agents = (await s.execute(select(Agent).where(Agent.espace_id == e.id).order_by(Agent.cree_le))).scalars().all()
+    factures = (await s.execute(select(Facture).where(Facture.espace_id == e.id).order_by(Facture.cree_le.desc()).limit(20))).scalars().all()
     evts = (await s.execute(select(Evenement).where(Evenement.espace_id == e.id).order_by(Evenement.seq.desc()).limit(30))).scalars().all()
     return {
         "id": e.id,
@@ -270,7 +290,19 @@ async def espace(espace_id: str, c: Courant = Depends(operateur), s: AsyncSessio
         "suspendu_le": e.suspendu_le,
         "suspendu_motif": e.suspendu_motif,
         "resilie_le": e.resilie_le,
-        "usage": {k: {"utilise": u[k]} for k in ("membres", "projets", "agents")},
+        "formule": {
+            "nom": e.formule,
+            "libelle": d.libelle,
+            "origine": e.formule_origine,
+            "depuis": e.formule_depuis,
+            "en_essai": formules.en_essai(e, t),
+            "essai_fin_le": e.essai_fin_le,
+            "periode_payee_jusqua": e.periode_payee_jusqua,
+            "suivante": e.formule_suivante,
+            "suivante_le": e.formule_suivante_le,
+        },
+        "formules": [{"nom": k, "libelle": v.libelle} for k, v in formules.DROITS.items()],
+        "usage": {k: {"utilise": u[k], "limite": getattr(d, k)} for k in ("membres", "projets", "agents")},
         "membres": [
             {
                 "id": m.id,
@@ -284,6 +316,9 @@ async def espace(espace_id: str, c: Courant = Depends(operateur), s: AsyncSessio
         ],
         "projets": [{"nom": p.nom, "libelle": p.libelle or p.nom, "environnements": p.environnements, "en_pause": bool(p.en_pause)} for p in projets],
         "agents": [{"id": a.id, "hote": a.hote, "version": a.version, "systeme": a.systeme, "statut": a.statut, "dernier_signe": a.dernier_signe} for a in agents],
+        "factures": [
+            {"id": f.id, "numero": f.numero, "etat": f.etat, "total": f.total, "devise": f.devise, "cree_le": f.cree_le, "payee_le": f.payee_le} for f in factures
+        ],
         "journal": [{"seq": v.seq, "type": v.type, "at": v.at, "par": (v.donnees or {}).get("par")} for v in evts],
     }
 
@@ -324,6 +359,43 @@ async def reactiver(espace_id: str, x: Geste, c: Courant = Depends(ADMIN), s: As
     await journal.inscrire(s, e.id, "operateur.espace_reactive", {**_auteur(c), "suspendu_le": depuis, "motif": motif})
     await s.commit()
     return {"etat": _etat_espace(e)}
+
+
+class ChangementFormule(Geste):
+    formule: str = Field(max_length=16)
+    raison: str = Field(min_length=3, max_length=200)
+
+
+@r.post("/espaces/{espace_id}/formule")
+async def changer_formule(espace_id: str, x: ChangementFormule, c: Courant = Depends(FINANCE), s: AsyncSession = Depends(session, scope="function")):
+    e = await _espace(s, espace_id)
+    if x.formule not in formules.DROITS:
+        raise HTTPException(422, "Formule inconnue.")
+    if x.formule == e.formule:
+        raise HTTPException(409, "L'espace a déjà cette formule.")
+    await _confirmer(s, c, x.confirmation, "formule", e.id)
+    # Même chemin que la commande d'administration du serveur : origine « administration », inscrite au journal.
+    res = await formules.changer(s, e, x.formule, "administration", c.utilisateur.id, " ".join(x.raison.split()))
+    await journal.inscrire(s, e.id, "operateur.formule", {**_auteur(c), "de": res["de"], "vers": res["vers"]})
+    await s.commit()
+    return res
+
+
+class ProlongationEssai(Geste):
+    jours: int = Field(ge=1, le=60)
+
+
+@r.post("/espaces/{espace_id}/essai")
+async def prolonger_essai(espace_id: str, x: ProlongationEssai, c: Courant = Depends(ADMIN), s: AsyncSession = Depends(session, scope="function")):
+    e = await _espace(s, espace_id)
+    if not formules.en_essai(e):
+        raise HTTPException(409, "Cet espace n'est pas en essai : rien à prolonger.")
+    await _confirmer(s, c, x.confirmation, "essai", e.id)
+    avant = e.essai_fin_le
+    e.essai_fin_le = (avant or maintenant()) + x.jours * 86400
+    await journal.inscrire(s, e.id, "operateur.essai_prolonge", {**_auteur(c), "avant": avant, "jusqua": e.essai_fin_le, "jours": x.jours})
+    await s.commit()
+    return {"essai_fin_le": e.essai_fin_le}
 
 
 # ── Utilisateurs ────────────────────────────────────────────────────────────
@@ -453,6 +525,48 @@ async def agents(hors_ligne: bool = False, c: Courant = Depends(operateur), s: A
                 "en_ligne": a.statut == "approved" and (a.dernier_signe or 0) >= t - EN_LIGNE_S,
             }
             for a, slug in (await s.execute(req)).all()
+        ],
+    }
+
+
+# ── Facturation ─────────────────────────────────────────────────────────────
+@r.get("/facturation")
+async def facturation(c: Courant = Depends(operateur), s: AsyncSession = Depends(session, scope="function")):
+    debut = _debut_mois(maintenant())
+    factures = (await s.execute(select(Facture, Espace.slug).join(Espace, Espace.id == Facture.espace_id).order_by(Facture.cree_le.desc()).limit(100))).all()
+    paiements = (await s.execute(select(Paiement, Espace.slug).join(Espace, Espace.id == Paiement.espace_id).order_by(Paiement.cree_le.desc()).limit(100))).all()
+    payees = (
+        await s.execute(select(Facture.devise, func.sum(Facture.total), func.count()).where(Facture.etat == "payee", Facture.payee_le >= debut).group_by(Facture.devise))
+    ).all()
+    avoirs = (
+        await s.execute(select(Facture.devise, func.sum(Facture.total), func.count()).where(Facture.etat == "avoir", Facture.emise_le >= debut).group_by(Facture.devise))
+    ).all()
+    a_regler = (await s.execute(select(Facture.devise, func.sum(Facture.total), func.count()).where(Facture.etat == "a_regler").group_by(Facture.devise))).all()
+    return {
+        "mois": {
+            "payees": [{"devise": d, "total": int(n or 0), "factures": k} for d, n, k in payees],
+            "a_regler": [{"devise": d, "total": int(n or 0), "factures": k} for d, n, k in a_regler],
+            "avoirs": [{"devise": d, "total": int(n or 0), "factures": k} for d, n, k in avoirs],
+        },
+        "factures": [
+            {
+                "id": f.id,
+                "espace": slug,
+                "espace_id": f.espace_id,
+                "genre": f.genre,
+                "numero": f.numero,
+                "etat": f.etat,
+                "formule": f.formule,
+                "total": f.total,
+                "devise": f.devise,
+                "cree_le": f.cree_le,
+                "payee_le": f.payee_le,
+            }
+            for f, slug in factures
+        ],
+        "paiements": [
+            {"id": p.id, "espace": slug, "prestataire": p.prestataire, "moyen": p.moyen, "etat": p.etat, "montant": p.montant, "devise": p.devise, "cree_le": p.cree_le}
+            for p, slug in paiements
         ],
     }
 

@@ -10,6 +10,7 @@ import json
 import pytest
 from conftest import inscrire
 from test_connexion import _attendre
+from test_domaine import entreprise
 from test_procedures import _agent
 from test_surveillance import _alertes, _types
 
@@ -87,6 +88,7 @@ def test_texte_des_canaux():
 @pytest.mark.asyncio
 async def test_proposition_preparee_au_clic(serveur, http):
     pk, auth = inscrire(http, "git-prop")
+    entreprise("git-prop", "equipe")
     a, ws = await _agent(serveur, http, auth, "kaloum-shop", procs=PROCS, decls=DECLS)
     url = "/v1/projets/kaloum-shop/propositions-git"
     assert http.get(url, headers=auth).json()["prochaine"] is None

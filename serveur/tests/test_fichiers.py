@@ -1,6 +1,6 @@
 """Lot N8 : fichiers de configuration (§60, D362 à D369) — ce que fait le CENTRAL : inventaire « config_files » nettoyé (jamais un
 contenu), lecture relayée sans être gardée (journal sans contenu), préparation de core.config.apply avec sa pièce jointe
-(empreinte signée, fichier modifiable, contenu masqué refusé), résultat signé nettoyé. Ce que l'AGENT garantit
+(empreinte signée, formule, fichier modifiable, contenu masqué refusé), résultat signé nettoyé. Ce que l'AGENT garantit
 (écriture en place, test, rechargement, ancien contenu remis, refus d'un agent ancien) est essayé sur son code Go
 (internal/fichiers, dont un essai avec un vrai nginx ; internal/ordre)."""
 
@@ -9,7 +9,9 @@ import base64
 import json
 from hashlib import sha256
 
+import asyncpg
 import pytest
+from conftest import BASE_TEST
 from test_connexion import _agent_approuve, _attendre, _ouvrir
 
 from kantama_central import fichiers
@@ -90,7 +92,7 @@ def test_propres_et_bilan():
 async def test_lecture_relayee_et_modification_preparee(serveur, http):
     auth, ws = await _projet(serveur, http, "fichiers")
     v = http.get("/v1/projets/demo/fichiers", headers=auth).json()
-    assert [f["id"] for f in v["fichiers"]] == ["securite", "geo"] and v["pris_en_charge"] and v["droit"] is True
+    assert [f["id"] for f in v["fichiers"]] == ["securite", "geo"] and v["pris_en_charge"] and v["droit"] is False
     # Lecture : relayée à l'agent, réponse rendue telle qu'il l'a masquée, journal sans contenu.
     t = asyncio.create_task(asyncio.to_thread(http.post, "/v1/projets/demo/fichiers/securite/lecture", headers=auth))
     m = json.loads(await asyncio.wait_for(ws.recv(), 10))
@@ -103,8 +105,13 @@ async def test_lecture_relayee_et_modification_preparee(serveur, http):
     assert http.post("/v1/projets/demo/fichiers/inconnu/lecture", headers=auth).status_code == 404
     j = [e for e in http.get("/v1/journal?derniers=50", headers=auth).json() if e["type"] == "config.lu"]
     assert len(j) == 1 and "X-Frame" not in json.dumps(j)
-    # Modification : préparée avec sa pièce jointe.
+    # Modification : 402 en Solo (lire reste permis), puis préparée en Équipe avec sa pièce jointe.
     corps = {"contenu": NOUVEAU, "precedent_sha256": H(ANCIEN)}
+    r = http.post("/v1/projets/demo/fichiers/securite/modification", json=corps, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "fichiers_config"
+    c = await asyncpg.connect(f"postgresql://kantama:kantama@127.0.0.1:5510/{BASE_TEST}")
+    await c.execute("UPDATE espaces SET formule = 'equipe' WHERE slug = 'fichiers'")
+    await c.close()
     assert http.post("/v1/projets/demo/fichiers/geo/modification", json=corps, headers=auth).status_code == 422  # sans test : lecture seule
     assert (
         http.post("/v1/projets/demo/fichiers/securite/modification", json={"contenu": "password ••••;\n", "precedent_sha256": H(ANCIEN)}, headers=auth).status_code == 422

@@ -81,7 +81,7 @@ databases:
   const { cdp, capturer, aller, voir, cliquer, remplir } = nav;
   const ev = (js) => cdp.eval(js);
 
-  etape("Espace par passkey, agent enrôlé et connecté");
+  etape("Espace par passkey, agent enrôlé et connecté, formule Équipe");
   await aller("/inscription");
   await remplir("Adresse", "bases");
   await remplir("Votre nom", "Ibrahima D.");

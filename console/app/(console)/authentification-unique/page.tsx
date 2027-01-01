@@ -183,7 +183,7 @@ export default function AuthentificationUnique() {
       <div className="tt">
         <div>
           <h1>Authentification unique</h1>
-          <p>Entrer dans la console par le fournisseur d&apos;identité de l&apos;entreprise · seules les passkeys signent</p>
+          <p>Entrer dans la console par le fournisseur d&apos;identité de l&apos;entreprise · formule Entreprise · seules les passkeys signent</p>
         </div>
       </div>
 

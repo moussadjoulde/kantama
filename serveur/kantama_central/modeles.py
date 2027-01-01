@@ -21,8 +21,9 @@ class Espace(Base):
     slug: Mapped[str] = mapped_column(String(48), unique=True)
     nom: Mapped[str] = mapped_column(String(120))
     cree_le: Mapped[int] = mapped_column(BigInteger)
-    # Formule (§36) : une seule, « libre » (D411 : Kantama est gratuit). Ses droits sont dans formules.LIBRE.
-    formule: Mapped[str] = mapped_column(String(16), default="libre", server_default=text("'libre'"))
+    # Formules (docs/protocole-central-agent.md §36) : solo, equipe, entreprise. Les droits de chaque formule
+    # sont dans formules.DROITS (source de vérité unique), jamais en base.
+    formule: Mapped[str] = mapped_column(String(16), default="solo", server_default=text("'solo'"))
     # Pourquoi l'espace est dans cette formule : defaut (Solo), essai (14 jours), administration (commande du
     # serveur), paiement (lot C). Seule une formule d'origine « essai » expire à essai_fin_le.
     formule_origine: Mapped[str] = mapped_column(String(16), default="defaut", server_default=text("'defaut'"))

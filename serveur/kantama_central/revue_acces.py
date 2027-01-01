@@ -598,7 +598,7 @@ async def echeances(t: int | None = None, espaces: list[str] | None = None) -> l
     faits: list[dict] = []
     effets: surveillance.Effets = []
     async with fabrique()() as s:
-        for e in (await s.execute(select(Espace).where(Espace.resilie_le.is_(None)))).scalars().all():
+        for e in (await s.execute(select(Espace).where(Espace.resilie_le.is_(None), Espace.formule.in_(("equipe", "entreprise"))))).scalars().all():
             if not formules.droits(e).revue_acces or (espaces and e.slug not in espaces):
                 continue
             camp = await en_cours(s, e.id)

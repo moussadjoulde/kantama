@@ -13,6 +13,7 @@ from conftest import inscrire
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from test_connexion import _attendre
 from test_cycle import _manifeste
+from test_domaine import entreprise
 from test_procedures import _agent
 from test_surveillance import _alertes, _types
 
@@ -92,6 +93,7 @@ async def _juger(agent_id: str, o) -> None:
 @pytest.mark.asyncio
 async def test_echec_alerte_et_retour_propose(serveur, http):
     pk, auth = inscrire(http, "fumee")
+    entreprise("fumee", "equipe")
     a, ws = await _agent(serveur, http, auth, "boutique", procs=None, decls=DECLS)
     # L'agent annonce son clone de travail (cible de retour arrière) et ses tests de fumée.
     await ws.send(

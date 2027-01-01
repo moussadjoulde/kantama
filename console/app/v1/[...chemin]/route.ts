@@ -23,6 +23,8 @@ const ENTETES_TRANSMIS = [
   "authorization",
   "last-event-id",
   "user-agent",
+  "stripe-signature",
+  "x-webhook-signature",
   "x-kantama-agent-time",
   "x-kantama-agent-proof",
   // Erreurs au format Sentry (§13) envoyées par les applications au domaine public : clé et compression.

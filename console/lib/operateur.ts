@@ -6,14 +6,15 @@ import { api, ErreurApi } from "./api";
 import { obtenirPasskey, PasskeyAnnulee } from "./webauthn";
 
 export type Geste =
-  | "suspendre" | "reactiver" | "sessions" | "verrou" | "reglages" | "creation" | "agent" | "operateurs"
+  | "suspendre" | "reactiver" | "formule" | "essai" | "sessions" | "verrou" | "reglages"
+  | "forfait" | "contrat" | "derogation" | "prix" | "facture" | "promo" | "creation" | "agent" | "operateurs"
   // V3 : comptes, espaces, ordres, sessions, intégrations, sécurité.
   | "session" | "passkey" | "secours" | "reenrolement" | "email" | "retrait" | "anonymiser" | "rgpd" | "note" | "etiquette"
   | "resilier" | "rouvrir" | "adresse" | "ordre" | "sessions_masse" | "jeton" | "integration" | "blocage"
   // Documentation publique : traitement d'un signalement.
   | "signalement_doc";
 
-/** Rôle au back-office : « support » lit, « finance » gère l'équipe et les exports, « administrateur » agit sur tout. */
+/** Rôle au back-office : « support » lit, « finance » agit sur l'argent, « administrateur » agit sur tout. */
 export type RoleOperateur = "support" | "finance" | "administrateur";
 export const peutFinance = (r: RoleOperateur | null) => r === "finance" || r === "administrateur";
 export const peutAdmin = (r: RoleOperateur | null) => r === "administrateur";
@@ -42,17 +43,21 @@ export type VueOperateur = {
   agents: { approuves: number; en_ligne: number };
   ordres: { h24: Record<string, number>; j7: Record<string, number> };
   alertes_ouvertes: number;
+  revenus_mois: { devise: string; total: number }[];
   central: { version: string | null; alembic: string | null; base_octets: number; demarre_le: number; maintenant: number };
 };
 
-export type EspaceLigne = { id: string; slug: string; nom: string; etat: EtatEspace; cree_le: number; membres: number; agents: number };
+export type EspaceLigne = { id: string; slug: string; nom: string; formule: string; formule_libelle: string; etat: EtatEspace; cree_le: number; membres: number; agents: number };
 
 export type EspaceDetail = {
   id: string; slug: string; nom: string; etat: EtatEspace; cree_le: number; suspendu_le: number | null; suspendu_motif: string | null; resilie_le: number | null;
-  usage: Record<"membres" | "projets" | "agents", { utilise: number }>;
+  formule: { nom: string; libelle: string; origine: string; depuis: number | null; en_essai: boolean; essai_fin_le: number | null; periode_payee_jusqua: number | null; suivante: string | null; suivante_le: number | null };
+  formules: { nom: string; libelle: string }[];
+  usage: Record<"membres" | "projets" | "agents", { utilise: number; limite: number | null }>;
   membres: { id: string; nom: string; email: string; role: string; etat: EtatCompte; passkeys: number }[];
   projets: { nom: string; libelle: string; environnements: string[]; en_pause: boolean }[];
   agents: { id: string; hote: string; version: string; systeme: string; statut: string; dernier_signe: number | null }[];
+  factures: { id: string; numero: string | null; etat: string; total: number; devise: string; cree_le: number; payee_le: number | null }[];
   journal: { seq: number; type: string; at: number; par: string | null }[];
 };
 
@@ -67,6 +72,18 @@ export type CompteDetail = {
 
 export type AgentLigne = { id: string; espace: { id: string; slug: string }; hote: string; version: string; systeme: string; statut: string; dernier_signe: number | null; en_ligne: boolean };
 
+export type FacturationOperateur = {
+  mois: {
+    payees: { devise: string; total: number; factures: number }[];
+    a_regler: { devise: string; total: number; factures: number }[];
+    avoirs?: { devise: string; total: number; factures: number }[];
+  };
+  factures: {
+    id: string; espace: string; espace_id: string; genre: string; numero: string | null; etat: string; formule: string; total: number; devise: string; cree_le: number; payee_le: number | null;
+  }[];
+  paiements: { id: string; espace: string; prestataire: string; moyen: string; etat: string; montant: number; devise: string; cree_le: number }[];
+};
+
 export type EvenementOperateur = { espace: string; seq: number; type: string; at: number; par: string | null; operateur: string | null; motif: string | null };
 
 export type ReglagesPlateforme = {
@@ -74,10 +91,39 @@ export type ReglagesPlateforme = {
   operateurs: number;
 };
 
-// ── Équipe des exploitants ──────────────────────────────────────────────────
+// ── V2 : forfaits, contrats, dérogations, prix, codes promo, équipe ─────────
+export type ValeurDroit = number | boolean | string | null;
+export type ChampDroit = { nom: string; genre: "nombre" | "entier" | "oui_non" | "choix"; groupe: string; libelle: string; choix: string[] };
+export type Catalogue = {
+  champs: ChampDroit[];
+  modeles: { nom: string; libelle: string; droits: Record<string, ValeurDroit> }[];
+  devises: string[]; periodes: string[]; modes: string[]; roles: RoleOperateur[];
+};
+export type Forfait = {
+  id: string; nom: string; libelle: string; base: string; version: number; droits: Record<string, ValeurDroit>;
+  prix: number; devise: string; periode: "mois" | "an"; mode: "par_membre" | "forfaitaire";
+  cree_le: number; maj_le: number; archive_le: number | null; contrats_actifs: number;
+};
+export type Contrat = {
+  id: string; espace: string | null; espace_id: string; forfait_id: string; forfait?: string | null; version: number; debut: number; fin: number | null;
+  renouvellement: boolean; retour: string; reference: string | null; notes: string | null; cree_le: number; termine_le: number | null;
+  etat: "actif" | "a_venir" | "echu" | "termine";
+};
+export type ForfaitDetail = Forfait & {
+  versions: { version: number; libelle: string; base: string; droits: Record<string, ValeurDroit>; prix: number; devise: string; periode: string; mode: string; cree_le: number }[];
+  contrats: Contrat[];
+};
+export type Derogation = { id: string; droits: Record<string, ValeurDroit>; fin: number | null; motif: string; par: string; le: number; active: boolean };
+export type CommerceEspace = { contrats: Contrat[]; derogations: Derogation[]; droits: Record<string, ValeurDroit>; contrat_actif: boolean };
+export type PrixPlateforme = { prix: Record<string, { pose: number | null; configuration: number; effectif: number }> };
+export type CodePromo = {
+  code: string; genre: "pourcentage" | "montant"; valeur: number; devise: string | null; debut: number | null; fin: number | null;
+  usages_max: number | null; usages: number; formules: string[]; cree_le: number; archive_le: number | null;
+};
 export type EquipeOperateurs = { racine: string[]; equipe: { id: string; nom: string; email: string; role: RoleOperateur; ajoute_le: number }[]; roles: RoleOperateur[] };
 
 export const LIBELLE_ROLE: Record<RoleOperateur, string> = { support: "support (lecture)", finance: "finance", administrateur: "administrateur" };
+export const LIBELLE_ETAT_CONTRAT: Record<Contrat["etat"], string> = { actif: "actif", a_venir: "à venir", echu: "échu", termine: "terminé" };
 
 /** Date saisie (AAAA-MM-JJ, heure locale à minuit) → secondes ; vide → null. */
 export function versSecondes(jour: string): number | null {

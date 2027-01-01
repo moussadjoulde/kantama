@@ -1,5 +1,5 @@
 """SMS d'alerte (lot H, docs/protocole-central-agent.md §46) contre un FAUX serveur Nimba local (jamais de vrai
-SMS, jamais de vraie clé) : indisponible sans clé, numéro vérifié par un code reçu par SMS (mauvais code,
+SMS, jamais de vraie clé) : indisponible sans clé, formule, numéro vérifié par un code reçu par SMS (mauvais code,
 essais, renvoi trop rapide), alerte grave envoyée en texte fixe sans contenu sensible ni lien, une fois par alerte,
 environnement hors production ignoré, débit limité par membre, agent muet, préférence push."""
 
@@ -11,8 +11,9 @@ import time
 
 import pytest
 from conftest import inscrire
-from test_connexion import _attendre
+from test_connexion import _attendre, _ouvrir
 from test_cycle import sql
+from test_domaine import entreprise
 from test_surveillance import _alertes, _mesures, _projet, _sonde
 
 from kantama_central import sms
@@ -45,19 +46,23 @@ def _verifier_numero(http, auth, nimba, numero: str = "+224 621 00 00 01") -> di
     return v.json()
 
 
-def test_sans_cle_indisponible(serveur, http):
+def test_sans_cle_indisponible_et_formule(serveur, http):
     pk, auth = inscrire(http, "sms-sans-cle")
     v = http.get("/v1/moi/alertes", headers=auth).json()
-    assert v["sms_disponible"] is False and v["droit"] is True and v["push"] is True and v["sms"] is False
+    assert v["sms_disponible"] is False and v["droit"] is False and v["push"] is True and v["sms"] is False
+    r = http.post("/v1/moi/telephone", json={"numero": "+224621000001"}, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "alertes_sms"  # Solo : SMS hors formule
+    entreprise("sms-sans-cle", "equipe")
     r = http.post("/v1/moi/telephone", json={"numero": "+224621000001"}, headers=auth)
     assert r.status_code == 503 and r.json()["detail"]["code"] == "sms_indisponible"
     assert http.put("/v1/moi/alertes", json={"sms": True}, headers=auth).status_code == 503
-    # Push : la préférence se règle aussi.
+    # Push : la préférence se règle dans toutes les formules.
     assert http.put("/v1/moi/alertes", json={"push": False}, headers=auth).json()["push"] is False
 
 
 def test_verification_du_numero(serveur, http, nimba):
     pk, auth = inscrire(http, "sms-numero")
+    entreprise("sms-numero", "equipe")
     assert http.get("/v1/moi/alertes", headers=auth).json()["sms_disponible"] is True
     assert http.post("/v1/moi/telephone", json={"numero": "621 00 00 01"}, headers=auth).status_code == 422  # pas international
     # SMS impossible avant un numéro vérifié.
@@ -99,6 +104,7 @@ def test_verification_du_numero(serveur, http, nimba):
 @pytest.mark.asyncio
 async def test_alerte_grave_par_sms_texte_fixe_et_debit(serveur, http, nimba):
     pk, auth, a, ws = await _projet(serveur, http, "sms-panne")
+    entreprise("sms-panne", "equipe")
     _verifier_numero(http, auth, nimba)
     assert http.put("/v1/moi/alertes", json={"sms": True}, headers=auth).json()["sms"] is True
     reglages().sms_membre_heure = 1
@@ -139,10 +145,24 @@ async def test_alerte_grave_par_sms_texte_fixe_et_debit(serveur, http, nimba):
 
 
 @pytest.mark.asyncio
-async def test_agent_muet_par_sms(serveur, http, nimba):
+async def test_agent_muet_par_sms_et_formule_solo(serveur, http, nimba):
     _, auth, a, ws = await _projet(serveur, http, "sms-muet")
+    entreprise("sms-muet", "equipe")
     _verifier_numero(http, auth, nimba, "+33 6 12 34 56 78")
     http.put("/v1/moi/alertes", json={"sms": True}, headers=auth)
     await ws.close()  # plus de battement : agent muet (panne) au bout de KANTAMA_MUET_S
     assert await _attendre(lambda: any(x["genre"] == "message" and x["to"] == "33612345678" for x in nimba.envois), 150)
     assert next(x for x in nimba.envois if x["to"] == "33612345678" and x["genre"] == "message")["message"] == sms.TEXTES["agent"]
+    # Retour à Solo : plus aucun SMS ne part (préférences et numéro gardés).
+    entreprise("sms-muet", "solo")
+    v = http.get("/v1/moi/alertes", headers=auth).json()
+    assert v["droit"] is False and v["telephone"]["numero"] == "+33612345678"
+    # L'agent revient (alerte résolue) puis se tait de nouveau : nouvelle alerte grave, aucun SMS.
+    ws = await _ouvrir(serveur, a)
+    await ws.recv()
+    assert await _attendre(lambda: not [x for x in _alertes(http, auth) if x["regle"] == "agent"], 80)
+    n = len(nimba.envois)
+    await ws.close()
+    assert await _attendre(lambda: [x for x in _alertes(http, auth) if x["regle"] == "agent"], 150)
+    time.sleep(1.5)
+    assert len(nimba.envois) == n

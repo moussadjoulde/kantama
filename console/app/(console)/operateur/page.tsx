@@ -74,6 +74,10 @@ export default function VueOperateurPage() {
               <b>{v.alertes_ouvertes}</b>
               <span>alertes ouvertes, tous espaces</span>
             </div>
+            <div className="op-tuile">
+              <b>{v.revenus_mois.length ? v.revenus_mois.map((r) => somme(r.total, r.devise)).join(" · ") : "—"}</b>
+              <span>factures payées ce mois-ci</span>
+            </div>
           </div>
           <div className="op-grille">
             <Ordres titre="Ordres · 24 h" n={v.ordres.h24} />

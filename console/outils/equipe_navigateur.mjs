@@ -5,7 +5,7 @@
 //
 //   pnpm build && node outils/equipe_navigateur.mjs AGENT DOSSIER_CAPTURES
 //
-// Parcours : espace → second appareil → enrôlement de l'agent (approuvé par passkey) → invitation
+// Parcours : espace → second appareil → enrôlement de l'agent (approuvé par passkey) → essai Équipe → invitation
 // d'Awa par lien (code à usage unique) → Awa crée SA passkey, attend, lit son code → le propriétaire compare et
 // approuve avec sa passkey → ordres de l'agent (core.trust.add avec membre, core.member.set) signés à deux appareils
 // et EXÉCUTÉS par l'agent → Bob invité, rôles réglés dans la grille (préparateur en production) → Bob prépare une
@@ -179,10 +179,16 @@ async function main() {
   verifier(decl?.signers?.production === 2 && (await api("/v1/projets/boutique")).corps.actions.some((a) => a.id === "core.member.set"),
     "l'agent annonce signers {production: 2} et sait gérer les membres (core.member.set)");
 
-  etape("Membres : l'invitation est ouverte à tous (Kantama est gratuit)");
+  etape("Solo : une seule personne ; essai Équipe");
   await aller("/membres");
-  await voir("Inviter un membre");
-  verifier(await ev("!!document.querySelector('[data-inviter]')"), "le bouton d'invitation est là, sans formule à prendre");
+  await voir("Inviter : voir la formule");
+  verifier(!(await ev("!!document.querySelector('[data-inviter]')")), "en Solo, pas d'invitation : le bouton mène à la formule");
+  const solo = await api("/v1/membres/invitations", "POST", {});
+  verifier(solo.statut === 402 && solo.corps.detail.ressource === "membres", "le central refuse l'invitation (402, limite de la formule)");
+  await aller("/formule");
+  await cliquer("Essayer Équipe");
+  await cliquer("^Commencer l.essai$");
+  await voir("Formule Équipe");
 
   /** Invite depuis l'écran Membres ; renvoie le lien montré une seule fois. */
   async function inviter(nom, roles) {

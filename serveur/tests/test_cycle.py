@@ -1,7 +1,6 @@
 """Cycle de vie de l'espace (lot D, docs/protocole-central-agent.md §42) : rétention de l'Activité avec point de
-reprise, durées de rétention (365 jours, D411), minimum garanti des essais de restauration (chaque jour), export
-vérifiable hors ligne et sans secret, résiliation (fermetures signées, lecture seule, suppression à J+30 par horloge
-injectée).
+reprise, durées selon la formule, minimum garanti des essais de restauration, export vérifiable hors ligne et sans
+secret, résiliation (fermetures signées, lecture seule, suppression à J+30 par horloge injectée, factures gardées).
 
 Vrai central, vraie base ; agents factices Ed25519. La garantie « l'agent refuse tout ordre après core.space.close »
 est essayée sur le VRAI code de l'agent (Go : internal/central/espace_test.go)."""
@@ -147,12 +146,12 @@ async def test_purge_avec_point_de_reprise(serveur, http):
     assert await _attendre(lambda: http.get(f"/v1/ordres/{o['id']}", headers=auth).json()["statut"] == "succeeded")
     await ws.close()
     avant = _verification(http, auth)
-    assert avant["intact"] is True and avant["reprise"] is None and avant["retention"]["activite_j"] == 365
+    assert avant["intact"] is True and avant["reprise"] is None and avant["retention"]["activite_j"] == 7
     n = avant["evenements"]
 
-    # 365 jours. À J+366 (horloge injectée), tout ce qui précède est effacé, APRÈS le point de reprise.
-    faits = _cli("espace.py", "retention", "--a", str(int(time.time()) + 366 * JOUR), "--espace", "cycle-reprise")["faits"]
-    assert len(faits) == 1 and faits[0]["reprise"]["jusqua"] == n and faits[0]["ordres"] == 1 and faits[0]["retention_j"] == 365
+    # Solo : 7 jours. À J+8 (horloge injectée), tout ce qui précède est effacé, APRÈS le point de reprise.
+    faits = _cli("espace.py", "retention", "--a", str(int(time.time()) + 8 * JOUR), "--espace", "cycle-reprise")["faits"]
+    assert len(faits) == 1 and faits[0]["reprise"]["jusqua"] == n and faits[0]["ordres"] == 1 and faits[0]["retention_j"] == 7
     v = _verification(http, auth)
     # Il reste le point de reprise (et ce qui a pu arriver depuis : l'alerte « agent muet » après la déconnexion).
     assert v["intact"] is True and v["reprise"]["jusqua"] == n and v["reprise"]["seq"] == n + 1
@@ -191,23 +190,33 @@ async def test_purge_avec_point_de_reprise(serveur, http):
     assert v["intact"] is False and v["rupture"]["raison"] == "début effacé sans point de reprise"
 
 
-# ── Durées de rétention ─────────────────────────────────────────────────────────────────────────────
-def test_durees_de_retention(http):
-    _, auth = inscrire(http, "cycle-duree")
-    v = http.get("/v1/formule", headers=auth).json()["retention"]
-    # Un an pour l'Activité comme pour les erreurs (jamais moins qu'avant : 30 et 90 jours).
-    assert v == {"activite_j": 365, "occurrences_erreurs_j": 365, "erreurs_j": 365}
-    assert _verification(http, auth)["reprise"] is None
+# ── Durées selon la formule ─────────────────────────────────────────────────────────────────────────
+def test_durees_selon_la_formule(http):
+    _, solo = inscrire(http, "cycle-solo")
+    _, equipe = inscrire(http, "cycle-equipe")
+    _, entreprise = inscrire(http, "cycle-entreprise")
+    _, retour = inscrire(http, "cycle-retour")
+    for auth in (equipe, retour):
+        assert http.post("/v1/formule/essai", headers=auth).status_code == 200
+    _cli("formule.py", "changer", "cycle-entreprise", "entreprise", "--raison", "essai du lot D")
+    vues = {n: http.get("/v1/formule", headers=a).json()["retention"] for n, a in (("solo", solo), ("equipe", equipe), ("entreprise", entreprise))}
+    assert {n: v["activite_j"] for n, v in vues.items()} == {"solo": 7, "equipe": 30, "entreprise": 365}
+    # Les occurrences d'erreurs ne sont jamais gardées MOINS longtemps qu'avant (30 et 90 jours) : la formule allonge.
+    assert {n: (v["occurrences_erreurs_j"], v["erreurs_j"]) for n, v in vues.items()} == {"solo": (30, 90), "equipe": (30, 90), "entreprise": (365, 365)}
+    # Retour à Solo : rien n'est effacé tout de suite ; la purge SUIVANTE applique la nouvelle durée.
+    assert http.post("/v1/formule/retour-solo", headers=retour).status_code == 200
+    assert _verification(http, retour)["reprise"] is None
+    espaces = ["--espace", "cycle-solo", "--espace", "cycle-equipe", "--espace", "cycle-entreprise", "--espace", "cycle-retour"]
 
     def purges(jours: int) -> set[str]:
-        faits = _cli("espace.py", "retention", "--a", str(int(time.time()) + jours * JOUR), "--espace", "cycle-duree")["faits"]
-        return {f["espace"] for f in faits if f["reprise"]}
+        return {f["espace"] for f in _cli("espace.py", "retention", "--a", str(int(time.time()) + jours * JOUR), *espaces)["faits"] if f["reprise"]}
 
-    assert purges(31) == set()
-    assert purges(364) == set()
-    assert purges(366) == {"cycle-duree"}
-    v = _verification(http, auth)
-    assert v["intact"] is True and v["reprise"] is not None
+    assert purges(8) == {"cycle-solo", "cycle-retour"}
+    assert purges(31) == {"cycle-solo", "cycle-retour", "cycle-equipe"}
+    assert purges(366) == {"cycle-solo", "cycle-retour", "cycle-equipe", "cycle-entreprise"}
+    for auth in (solo, equipe, entreprise, retour):
+        v = _verification(http, auth)
+        assert v["intact"] is True and v["reprise"] is not None
 
 
 # ── Minimum garanti des essais de restauration ──────────────────────────────────────────────────────
@@ -217,25 +226,35 @@ async def test_minimum_garanti_des_restaurations(serveur, http):
     copie = {"id": "20261113T040000Z-0a1b2c3d", "at": t - 3600, "size": 1000, "sha256": "ab" * 32, "duration_ms": 900, "trigger": "schedule"}
     backup = {"name": "base", "kind": "postgres", "env": "production", "every": 86400, "test_every": 0, "next_at": t + 3600, "running": False, "copies": [copie]}
     decl = [*DECLARATIONS, ESSAI]
-    slug = "cycle-rest"
-    pk, auth = inscrire(http, slug)
-    a, ws = await _agent(serveur, http, auth, slug, decl, {"backups": [backup]})
-    assert http.get("/v1/formule", headers=auth).json()["restaurations_minimum_s"] == JOUR
+    alertes = {}
+    for slug, formule in (("cycle-rest-solo", None), ("cycle-rest-equipe", "essai"), ("cycle-rest-entreprise", "entreprise")):
+        pk, auth = inscrire(http, slug)
+        if formule == "essai":
+            http.post("/v1/formule/essai", headers=auth)
+        elif formule:
+            _cli("formule.py", "changer", slug, formule, "--raison", "essai du lot D")
+        a, ws = await _agent(serveur, http, auth, slug, decl, {"backups": [backup]})
+        alertes[slug] = (pk, auth, a, ws)
 
     def en_retard(auth) -> list[dict]:
         return [x for x in http.get("/v1/alertes", headers=auth).json()["alertes"] if (x.get("donnees") or {}).get("essai_garanti") and x["etat"] != "resolue"]
 
     def passe(jours: float):
-        _cli("espace.py", "essais", "--a", str(int(time.time() + jours * JOUR)), "--espace", slug)
+        _cli("espace.py", "essais", "--a", str(int(time.time() + jours * JOUR)), *sum((["--espace", s] for s in alertes), []))
 
-    passe(0)  # la copie a une heure : pas en retard
-    assert en_retard(auth) == []
-    passe(2)  # un essai réussi chaque jour est garanti → en retard
-    (al,) = en_retard(auth)
+    passe(0)  # la copie a une heure : personne n'est en retard
+    assert all(en_retard(x[1]) == [] for x in alertes.values())
+    passe(2)  # Entreprise : un essai réussi chaque jour → en retard ; Équipe (7 jours) non ; Solo jamais
+    assert en_retard(alertes["cycle-rest-solo"][1]) == [] and en_retard(alertes["cycle-rest-equipe"][1]) == []
+    (al,) = en_retard(alertes["cycle-rest-entreprise"][1])
     assert al["titre"].endswith("essai de restauration en retard") and "test_every: 24h" in al["detail"] and "sans signature" in al["detail"]
-    assert al["donnees"]["preparer"] == {"projet": slug, "env": "production", "action": "core.backup.test", "params": {"backup": "base"}}
+    passe(8)
+    (al,) = en_retard(alertes["cycle-rest-equipe"][1])
+    assert al["donnees"]["preparer"] == {"projet": "cycle-rest-equipe", "env": "production", "action": "core.backup.test", "params": {"backup": "base"}}
+    assert en_retard(alertes["cycle-rest-solo"][1]) == []  # Solo garde ce que déclare kantama.yaml (rien n'est imposé, rien n'est retiré)
 
     # « Préparer l'essai » : la proposition devient un ordre à relire et SIGNER ; rien n'est lancé sans passkey.
+    pk, auth, a, ws = alertes["cycle-rest-equipe"]
     r = http.post("/v1/ordres/preparation", json=al["donnees"]["preparer"], headers=auth)
     assert r.status_code == 201 and r.json()["statut"] == "draft" and r.json()["action"] == "core.backup.test"
     with pytest.raises(asyncio.TimeoutError):
@@ -252,7 +271,7 @@ async def test_minimum_garanti_des_restaurations(serveur, http):
             "v": 1,
             "agent": a.empreinte,
             "kind": "backup.test",
-            "project": slug,
+            "project": "cycle-rest-equipe",
             "env": "production",
             "status": "succeeded",
             "backup": bilan,
@@ -261,7 +280,8 @@ async def test_minimum_garanti_des_restaurations(serveur, http):
     ).encode()
     await ws.send(json.dumps({"type": "notice", "notice": b64(avis), "signature": a.signer(b"kantama/avis/v1", avis)}))
     assert await _attendre(lambda: en_retard(auth) == [])
-    await ws.close()
+    for x in alertes.values():
+        await x[3].close()
 
 
 # ── Export : vérifiable hors ligne, sans secret ─────────────────────────────────────────────────────
@@ -269,6 +289,9 @@ async def test_minimum_garanti_des_restaurations(serveur, http):
 async def test_export_verifiable_sans_secret(serveur, http, tmp_path):
     pk, auth = inscrire(http, "cycle-export")
     jeton_session = auth["Authorization"].split()[1]
+    r = http.get("/v1/activite/export", headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "export"  # Solo : pas d'export
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200
     # Des secrets dans l'espace : webhook, jeton d'assistant, jeton de tâche, session.
     webhook = http.put("/v1/webhook", json={"url": "http://127.0.0.1:9/recepteur"}, headers=auth).json()["secret"]
     mcp = http.post("/v1/assistants", json={"nom": "Claude", "portee": "lecture", "duree_j": 7}, headers=auth)
@@ -318,8 +341,8 @@ async def test_export_verifiable_sans_secret(serveur, http, tmp_path):
     faux["ordres"][0]["octets"] = b64(de64(faux["ordres"][0]["octets"]).replace(b"api_core", b"api_paym"))
     assert _verifier_hors_ligne(faux, tmp_path).returncode == 1
 
-    # Après une purge (365 jours), l'export part du point de reprise et reste vérifiable.
-    _cli("espace.py", "retention", "--a", str(int(time.time()) + 366 * JOUR), "--espace", "cycle-export")
+    # Après une purge (Équipe : 30 jours), l'export part du point de reprise et reste vérifiable.
+    _cli("espace.py", "retention", "--a", str(int(time.time()) + 31 * JOUR), "--espace", "cycle-export")
     http.post("/v1/retours", json={"texte": "après la purge"}, headers=auth)
     x = http.get("/v1/activite/export", headers=auth).json()
     assert x["journal"]["reprise"]["jusqua"] > 0 and x["ordres"] == []
@@ -328,9 +351,45 @@ async def test_export_verifiable_sans_secret(serveur, http, tmp_path):
 
 
 # ── Résiliation ─────────────────────────────────────────────────────────────────────────────────────
+def _facturation_en_cours(espace_id: str) -> tuple[str, str]:
+    """Un abonnement actif, une facture réglée (et son paiement) et une facture à régler, posés en base."""
+    t = int(time.time())
+    rang = secrets.randbelow(10**6)
+    payee, due = f"fac_{secrets.token_hex(6)}", f"fac_{secrets.token_hex(6)}"
+    sql(
+        "INSERT INTO abonnements (id, espace_id, formule, cycle, devise, moyen, etat, periode_debut, periode_fin, membres_factures, cree_le, maj_le) "
+        "VALUES ($1, $2, 'equipe', 'mois', 'EUR', 'carte', 'actif', $3, $4, '[]'::jsonb, $3, $3)",
+        f"abo_{secrets.token_hex(6)}",
+        espace_id,
+        t - 10 * JOUR,
+        t + 20 * JOUR,
+    )
+    for fid, etat, k in ((payee, "payee", 0), (due, "a_regler", 1)):
+        sql(
+            "INSERT INTO factures (id, espace_id, genre, numero, annee, rang, etat, formule, cycle, devise, total, lignes, membres, cree_le) "
+            "VALUES ($1, $2, 'echeance', $3, 1999, $4, $5, 'equipe', 'mois', 'EUR', 1900, '[]'::jsonb, '[]'::jsonb, $6)",
+            fid,
+            espace_id,
+            f"F1999-{rang + k:07d}",
+            rang + k,
+            etat,
+            t,
+        )
+    sql(
+        "INSERT INTO paiements (id, espace_id, facture_id, prestataire, moyen, etat, montant, devise, hors_session, cree_le, maj_le) "
+        "VALUES ($1, $2, $3, 'virement', 'virement', 'valide', 1900, 'EUR', false, $4, $4)",
+        f"pai_{secrets.token_hex(6)}",
+        espace_id,
+        payee,
+        t,
+    )
+    return payee, due
+
+
 @pytest.mark.asyncio
 async def test_resiliation_lecture_seule_puis_suppression(serveur, http):
     pk, auth = inscrire(http, "cycle-resil", "cycle-resil@exemple.com")
+    assert http.post("/v1/formule/essai", headers=auth).status_code == 200  # plus de deux agents
     espace_id = http.get("/v1/espace", headers=auth).json()["id"]
     capable = [*DECLARATIONS, FERMER, ROUVRIR]
     a, ws_a = await _agent(serveur, http, auth, "cy-a", capable)
@@ -340,6 +399,7 @@ async def test_resiliation_lecture_seule_puis_suppression(serveur, http):
     brouillon = http.post(
         "/v1/ordres/preparation", json={"projet": "cy-a", "env": "production", "action": "core.service.restart", "params": {"service": "api_core"}}, headers=auth
     ).json()
+    payee, due = _facturation_en_cours(espace_id)
 
     # Sans fermetures signées, la résiliation est refusée : dès qu'elle a lieu, les agents doivent refuser tout ordre.
     # Un assistant branché avant la résiliation (jeton MCP en lecture).
@@ -391,13 +451,14 @@ async def test_resiliation_lecture_seule_puis_suppression(serveur, http):
     for methode, chemin, corps in (
         ("POST", "/v1/agents/codes", None),
         ("POST", "/v1/ordres/preparation", {"projet": "cy-a", "env": "production", "action": "core.service.restart", "params": {"service": "api_core"}}),
+        ("POST", "/v1/formule/retour-solo", None),
         ("PUT", "/v1/webhook", {"url": "http://127.0.0.1:9/x"}),
         ("POST", "/v1/membres/invitations", {"nom": "Awa"}),
         ("POST", "/v1/retours", {"texte": "bonjour"}),
     ):
         r = http.request(methode, chemin, json=corps, headers=auth)
         assert r.status_code == 403 and r.json()["detail"]["code"] == "espace_resilie", (chemin, r.text)
-    for chemin in ("/v1/projets", "/v1/ordres", "/v1/journal?derniers=10", "/v1/formule", "/v1/espace"):
+    for chemin in ("/v1/projets", "/v1/ordres", "/v1/journal?derniers=10", "/v1/formule", "/v1/facturation", "/v1/espace"):
         assert http.get(chemin, headers=auth).status_code == 200, chemin
     # Révision de D151 (2026-11-17) : couper un accès reste permis pendant la lecture seule (D197 : une limite ne doit jamais
     # empêcher de couper un accès). Avant : 403, et un jeton d'assistant volé lisait l'espace 30 jours sans révocation.
@@ -405,20 +466,26 @@ async def test_resiliation_lecture_seule_puis_suppression(serveur, http):
     assert http.get("/v1/assistants", headers=auth).json()["jetons"][0]["etat"] != "actif"
     x = http.get("/v1/activite/export", headers=auth)
     assert x.status_code == 200 and x.json()["espace"]["resilie_le"] == vue["resilie_le"]
+    # L'abonnement s'arrête, sans remboursement ; plus rien n'est dû.
+    assert sql("SELECT etat, fin_motif FROM abonnements WHERE espace_id = $1", espace_id)[0][0] == "termine"
+    assert {r_[0]: r_[1] for r_ in sql("SELECT id, etat FROM factures WHERE espace_id = $1", espace_id)} == {payee: "payee", due: "annulee"}
     # Rien n'est purgé pendant la lecture seule : tout reste exportable.
     assert _cli("espace.py", "retention", "--a", str(int(time.time()) + 20 * JOUR), "--espace", "cycle-resil")["faits"] == []
 
     # Suppression définitive par la boucle (horloge injectée) : pas avant 30 jours.
     assert _cli("espace.py", "suppressions", "--a", str(int(time.time()) + 29 * JOUR), "--espace", "cycle-resil")["faits"] == []
     (fait,) = _cli("espace.py", "suppressions", "--a", str(int(time.time()) + 31 * JOUR), "--espace", "cycle-resil")["faits"]
-    assert fait["espace"] == "cycle-resil" and fait["factures_gardees"] == []
+    assert fait["espace"] == "cycle-resil" and sorted(fait["factures_gardees"]) == sorted(
+        r_[0] for r_ in sql("SELECT numero FROM factures WHERE espace_id = $1", espace_id)
+    )
     for table in ("journal", "ordres", "agents", "utilisateurs", "projets", "webhooks", "abonnements", "alertes", "sessions"):
         col = "espace_id" if table != "sessions" else "utilisateur_id"
         if table == "sessions":
             assert sql("SELECT count(*) FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur_id WHERE u.espace_id = $1", espace_id)[0][0] == 0
         else:
             assert sql(f"SELECT count(*) FROM {table} WHERE {col} = $1", espace_id)[0][0] == 0, table
-    # L'espace n'est plus qu'une ligne anonyme.
+    # Les factures (et leurs règlements) restent : obligation légale. L'espace n'est plus qu'une ligne anonyme.
+    assert len(sql("SELECT id FROM factures WHERE espace_id = $1", espace_id)) == 2 and len(sql("SELECT id FROM paiements WHERE espace_id = $1", espace_id)) == 1
     e = sql("SELECT slug, nom, supprime_le FROM espaces WHERE id = $1", espace_id)[0]
     assert e[0] != "cycle-resil" and e[1] == "Espace supprimé" and e[2]
     assert http.get("/v1/moi", headers=auth).status_code == 401
@@ -446,7 +513,7 @@ async def test_reouverture_pendant_la_lecture_seule(serveur, http):
     assert (
         http.post("/v1/ordres/preparation", json={"projet": "cy-rouvrir", "env": "staging", "action": "core.space.reopen", "params": {}}, headers=auth).status_code == 201
     )
-    # Réouverture (passkey) : l'espace revient ; les écritures reprennent.
+    # Réouverture (passkey) : l'espace revient, en Solo ; les écritures reprennent.
     r = http.post("/v1/espace/reouverture", json={"confirmation": _confirmer(http, auth, pk, "espace.reouverture", espace_id)}, headers=auth)
     assert r.status_code == 200 and r.json()["resilie_le"] is None
     assert http.post("/v1/agents/codes", headers=auth).status_code == 201

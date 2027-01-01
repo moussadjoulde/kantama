@@ -524,7 +524,7 @@ export type OccurrenceErreur = {
 export type DetailErreur = { erreur: ErreurVue; occurrences: OccurrenceErreur[]; heures: [number, number][]; debut: number };
 
 /** Lot D : ce que garde l'espace (jours), selon sa formule. */
-export type Retention = { activite_j: number; occurrences_erreurs_j: number; erreurs_j: number };
+export type Retention = { activite_j: number; occurrences_erreurs_j: number; erreurs_j: number; solo_j: number };
 /** Lot D : point de reprise du journal (début effacé par la rétention, chaîne vérifiée depuis ce point). */
 export type PointReprise = { seq: number | null; jusqua: number; empreinte?: string; at_dernier?: number; evenements?: number; retention_j?: number };
 export type Verification = {
@@ -542,9 +542,9 @@ export type EspaceVue = {
 };
 
 // ── Formules de l'espace ────────────────────────────────────────────────────
-export type NomFormule = "libre";
+export type NomFormule = "solo" | "equipe" | "entreprise" | "libre";
 export type RessourceFormule = "membres" | "projets" | "agents";
-/** Droits de l'espace, lus au central : tout compris, sans limite (null : illimité ; D411, Kantama est gratuit). */
+/** Droits d'une formule, lus dans la table unique du central (null : illimité). */
 export type DroitsFormule = {
   nom: NomFormule; libelle: string; rang: number; membres: number | null; projets: number | null; agents: number | null;
   roles_par_environnement: boolean; signataires_multiples: boolean; retention_journaux_j: number;
@@ -556,15 +556,57 @@ export type DroitsFormule = {
   fichiers_config: boolean; securite_hote: boolean; tableaux: number | null;
 };
 export type FormuleVue = {
-  formule: NomFormule; libelle: string;
-  droits: DroitsFormule; usage: Record<RessourceFormule, number>;
+  /** Offre du central (KANTAMA_OFFRE) : « libre » (auto-hébergé, sans limite) ou « payante » (kantama.app). */
+  offre?: "libre" | "payante";
+  formule: NomFormule; libelle: string; origine: "defaut" | "essai" | "administration" | "paiement"; depuis: number | null;
+  droits: DroitsFormule; usage: Record<RessourceFormule, number>; depassements: RessourceFormule[];
   projets_en_attente: { nom: string; depuis: number }[];
-  /** Lot D : rétention de l'Activité en vigueur ; minimum garanti des essais de restauration (secondes). */
+  essai: { debut: number; fin: number; actif: boolean; jours_restants: number } | null; essai_possible: boolean; essai_duree_j: number;
+  periode_payee_jusqua: number | null; programme: { formule: NomFormule; le: number } | null;
+  /** Lot C : « impaye » (facture à régler, grâce jusqu'à `jusqua`), « impaye_solo » (grâce échue, retour à Solo). */
+  avis: {
+    genre: "essai_termine" | "changement_programme" | "impaye" | "impaye_solo"; at: number; de: NomFormule; vers: NomFormule;
+    facture?: string; facture_id?: string; jusqua?: number;
+  } | null;
+  formules: DroitsFormule[];
+  /** Lot D : rétention de l'Activité en vigueur ; minimum garanti des essais de restauration (secondes, null : Solo). */
   retention?: Retention; restaurations_minimum_s?: number | null;
   hors_ligne?: HorsLigneVue;
 };
 
+// ── Facturation (lot C) ─────────────────────────────────────────────────────
+export type Cycle = "mois" | "an";
+export type MoyenPaiement = "carte" | "mobile_money";
 export type Devise = "EUR" | "GNF";
+export type LigneFacture = {
+  genre: "base" | "prorata"; libelle: string; quantite: number; unitaire: number; montant: number;
+  debut: number | null; fin: number | null; membre?: string; jours?: number; jours_periode?: number;
+};
+export type FactureVue = {
+  id: string; numero: string | null; genre: "passage" | "echeance"; etat: "brouillon" | "a_regler" | "payee" | "annulee" | "abandonnee";
+  formule: NomFormule; cycle: Cycle; devise: Devise; total: number; total_texte: string;
+  periode_debut: number | null; periode_fin: number | null; emise_le: number | null; payee_le: number | null; annulee_le: number | null;
+  motif: string | null; lignes: LigneFacture[];
+};
+export type PaiementVue = {
+  id: string; facture: string; prestataire: "stripe" | "djomy" | "virement"; moyen: MoyenPaiement | "virement";
+  etat: "en_attente" | "valide" | "echoue" | "en_double" | "a_verifier"; montant: number; devise: Devise; montant_texte: string;
+  statut_prestataire: string | null; detail: string | null; cree_le: number; verifie_le: number | null;
+};
+type DispoMoyen = { disponible: boolean; cycles: Record<Cycle, boolean>; raison: string | null };
+export type FacturationVue = {
+  gestionnaire: boolean;
+  moyens: Record<MoyenPaiement, DispoMoyen>;
+  prix: { EUR: Record<Cycle, number>; GNF: Record<Cycle, number | null> };
+  membres_actifs: number; passage_possible: boolean; grace_j: number;
+  abonnement: {
+    etat: "actif" | "impaye" | "termine"; cycle: Cycle; devise: Devise; moyen: MoyenPaiement | "virement";
+    periode_debut: number; periode_fin: number; grace_jusqua: number | null; carte_enregistree: boolean; fin_motif: string | null;
+  } | null;
+  prochaine_echeance: { le: number; membres: number; total: number; devise: Devise; lignes: LigneFacture[] } | null;
+  a_regler: FactureVue | null; factures: FactureVue[]; paiements: PaiementVue[];
+  emetteur_configure: boolean; contact: string | null;
+};
 /** Montant en unités mineures (centimes d'euro, francs guinéens) → texte français. */
 export function montant(n: number, devise: Devise): string {
   if (devise === "EUR") return `${(n / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;

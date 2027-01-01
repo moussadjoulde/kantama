@@ -64,7 +64,7 @@ connectors:
   const budget = () => cdp.eval(`(() => { const b = document.querySelector('[data-budget]'); return b ? { franchis: b.dataset.franchis, consomme: b.querySelector('[data-consomme]')?.dataset.consomme, texte: b.innerText } : null; })()`);
   const alertesBudget = () => cdp.eval("fetch('/v1/alertes').then((r) => r.json()).then((x) => x.alertes.filter((a) => a.regle === 'budget').map((a) => a.donnees.seuil + ':' + a.gravite))");
 
-  etape("Espace par passkey, agent enrôlé et approuvé depuis la console");
+  etape("Espace par passkey, agent enrôlé et approuvé depuis la console, formule Équipe");
   await aller("/inscription");
   await remplir("Adresse", ESPACE);
   await remplir("Votre nom", "Ibrahima D.");
@@ -80,6 +80,10 @@ connectors:
   await remplir("mpreinte", empreinte);
   await cliquer("Approuver");
   await jusqua(() => enrol.exitCode === 0, 30000, 250, "fin de l'enrôlement");
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", ESPACE, "equipe", "--raison", "essai du lot M"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
   const agent = lancer(AGENT, ["agent", "connecter", "--central", central, "--manifeste", manifeste, "--dossier", etatAgent, "--sondes", "0", "--mesures", "0", "--sauvegardes", "0",
     "--derive", "0", "--connecteurs", "5s", "--essai-connecteurs", urlFactice]);
   await jusqua(() => /ESSAI : les connecteurs visent le serveur factice/.test(agent.sortie), 15000, 200, "agent en mode essai");

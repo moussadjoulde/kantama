@@ -33,7 +33,7 @@ from .auth import Courant
 from .config import reglages
 from .crypto import maintenant
 from .db import Base, fabrique
-from .modeles import Agent, Espace, Facture, Invitation, Ordre, Projet
+from .modeles import Abonnement, Agent, Espace, Facture, Invitation, Ordre, Paiement, Projet
 
 log = logging.getLogger("kantama.cycle")
 JOUR = 86400
@@ -192,6 +192,7 @@ async def resilier(s: AsyncSession, c: Courant, e: Espace, nom: str, par_passkey
         await journal.inscrire(s, e.id, "ordre.abandonne", {"ordre": o.id, "par": c.utilisateur.id, "raison": "résiliation de l'espace"})
     for inv in (await s.execute(select(Invitation).where(Invitation.espace_id == e.id, Invitation.utilisee_le.is_(None), Invitation.revoquee_le.is_(None)))).scalars():
         inv.revoquee_le = t
+    facturation = await _arreter_facturation(s, e, t)
     await journal.inscrire(
         s,
         e.id,
@@ -203,6 +204,7 @@ async def resilier(s: AsyncSession, c: Courant, e: Espace, nom: str, par_passkey
             "lecture_jusqua": lecture_jusqua(e),
             "fermetures": [o.id for o in retenus],
             "agents_anciens": [x["id"] for x in anciens],
+            **facturation,
         },
     )
     for o in retenus:
@@ -213,8 +215,35 @@ async def resilier(s: AsyncSession, c: Courant, e: Espace, nom: str, par_passkey
     return {"retenus": [o.id for o in retenus], "anciens": anciens}
 
 
+async def _arreter_facturation(s: AsyncSession, e: Espace, t: int) -> dict:
+    """L'abonnement s'arrête sans remboursement (la période payée n'est pas rendue) ; plus rien n'est dû :
+    facture à régler annulée, tentative en cours abandonnée (page du prestataire expirée)."""
+    from .prestataires import PAR_NOM
+
+    ab = (await s.execute(select(Abonnement).where(Abonnement.espace_id == e.id).with_for_update())).scalar_one_or_none()
+    termine = False
+    if ab is not None and ab.etat != "termine":
+        ab.etat, ab.maj_le, ab.fin_motif, ab.grace_jusqua = "termine", t, "résiliation de l'espace", None
+        termine = True
+    annulees = []
+    for f in (await s.execute(select(Facture).where(Facture.espace_id == e.id, Facture.etat.in_(("brouillon", "a_regler"))))).scalars():
+        if f.etat == "a_regler":
+            f.etat, f.annulee_le, f.motif = "annulee", t, "résiliation de l'espace : rien n'est dû"
+            annulees.append(f.numero)
+        else:
+            f.etat = "abandonnee"
+    for p in (await s.execute(select(Paiement).where(Paiement.espace_id == e.id, Paiement.etat == "en_attente"))).scalars():
+        p.etat, p.detail, p.maj_le = "echoue", "abandonné à la résiliation de l'espace", t
+        if p.reference and p.prestataire in PAR_NOM:
+            try:
+                await PAR_NOM[p.prestataire].expirer(p.reference)
+            except Exception:  # le prestataire injoignable n'empêche pas de résilier ; un paiement tardif sera « en double »
+                log.warning("résiliation : page de paiement %s non expirée", p.id)
+    return {"abonnement_termine": termine, "factures_annulees": annulees}
+
+
 async def rouvrir(s: AsyncSession, c: Courant, e: Espace) -> dict:
-    """Pendant la lecture seule : l'espace revient tel qu'il était. Les fermetures
+    """Pendant la lecture seule : l'espace revient, en Solo (l'abonnement arrêté ne reprend pas). Les fermetures
     pas encore remises aux agents sont abandonnées ; les agents déjà fermés attendent un core.space.reopen signé."""
     t = maintenant()
     if not resilie(e):
@@ -226,6 +255,9 @@ async def rouvrir(s: AsyncSession, c: Courant, e: Espace) -> dict:
     for o in (await s.execute(select(Ordre).where(Ordre.espace_id == e.id, Ordre.action == FERMER, Ordre.statut.in_(OUVERTS)))).scalars():
         o.statut = "abandoned"
         abandonnees.append(o.id)
+    if e.formule != "solo":
+        await formules.changer(s, e, "solo", "defaut", c.utilisateur.id, "réouverture après résiliation", t)
+    e.periode_payee_jusqua = None
     await journal.inscrire(s, e.id, "espace.rouvert", {"par": c.utilisateur.id, "nom": c.utilisateur.nom, "fermetures_abandonnees": abandonnees})
     return {"fermetures_abandonnees": abandonnees}
 
@@ -248,7 +280,7 @@ async def supprimer(s: AsyncSession, e: Espace, t: int) -> dict:
     e.slug, e.nom = f"supprime-{e.id}"[:48], "Espace supprimé"
     e.avis_formule = e.formule_suivante = e.formule_suivante_le = e.periode_payee_jusqua = None
     # Plus aucune échéance ne doit le concerner (fin d'essai, retour programmé) : il n'a plus de formule à vivre.
-    e.formule, e.formule_origine, e.essai_fin_le = "libre", "defaut", None
+    e.formule, e.formule_origine, e.essai_fin_le = "solo", "defaut", None
     e.supprime_le = t
     factures = (await s.execute(select(Facture.numero).where(Facture.espace_id == e.id, Facture.numero.is_not(None)))).scalars().all()
     return {"espace": slug, "id": e.id, "supprime_le": t, "lignes": comptes, "factures_gardees": list(factures)}

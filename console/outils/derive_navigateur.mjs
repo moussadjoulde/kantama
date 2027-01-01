@@ -143,7 +143,7 @@ services:
       return ["succeeded", "failed", "refused"].includes(o?.statut) ? o : null;
     }, delai, 500, `ordre ${id} traité par l'agent`);
 
-  etape("Espace par passkey (PC), second appareil (téléphone), agent enrôlé avec les deux");
+  etape("Espace par passkey (PC), second appareil (téléphone), agent enrôlé avec les deux, formule Entreprise");
   await aller("/inscription");
   await remplir("Adresse", ESPACE);
   await remplir("Votre nom", "Ibrahima D.");
@@ -171,6 +171,10 @@ services:
   await cliquer("Approuver");
   await jusqua(() => enrol.exitCode === 0, 30000, 250, "fin de l'enrôlement");
   verifier((enrol.sortie.match(/PC HP|iPhone/g) || []).length >= 2, "la liste de confiance remise à l'agent porte les deux appareils du propriétaire");
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", ESPACE, "entreprise", "--raison", "essai du lot K"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
   const agent = lancer(AGENT, ["agent", "connecter", "--central", central, "--manifeste", manifeste, "--dossier", etatAgent, "--derive", "3s", "--derive-confirmation", "1s",
     "--sondes", "0", "--mesures", "0", "--sauvegardes", "0", "--connecteurs", "0", "--proxy-nom", PROXY, "--reseau", RESEAU, "--port-http", String(port), "--port-https", "0"],
   { env: { ...process.env, KANTAMA_ESSAI: ESSAI } });

@@ -6,7 +6,7 @@
 //
 //   pnpm build && node outils/sso_navigateur.mjs AGENT DOSSIER_CAPTURES
 //
-// Parcours : espace + second appareil → agent enrôlé et approuvé par
+// Parcours : espace + second appareil → formule Entreprise (administration) → agent enrôlé et approuvé par
 // passkey → écran « Authentification unique » : fournisseur enregistré (secret jamais réaffiché), test réel chez le
 // faux fournisseur, activation et provisionnement → Awa : « Continuer avec Acme ID » sur la connexion de l'espace,
 // page du fournisseur, retour : en attente, son code ; elle crée sa passkey (en attente aussi) → le propriétaire
@@ -176,6 +176,12 @@ async function main() {
   await voir("Les agents ne le connaissent pas encore");
   await utiliser("pc");
   await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), true");
+  const refus = await api("/v1/sso/test", "POST");
+  verifier(refus.statut === 402 && refus.corps?.detail?.ressource === "sso", "Solo : SSO refusé (402, formule Entreprise)");
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", "acme", "entreprise", "--raison", "essai du lot F"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
   await aller("/agents?ajout=1");
   const code = await jusqua(() => ev("(document.body.innerText.match(/\\b[A-Z0-9]{3}-[A-Z0-9]{3}-[A-Z0-9]{3}\\b/) || [])[0]"), 20000, 250, "code d'enrôlement");
   await cliquer("^J.ai lanc");

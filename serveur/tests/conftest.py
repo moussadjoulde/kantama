@@ -22,6 +22,9 @@ os.environ["KANTAMA_ORIGINES"] = f'["http://localhost:3000", "{ORIGINE_ANDROID}"
 # Notifications : jamais le vrai service Expo dans un essai (les essais qui en ont besoin lèvent un factice local).
 os.environ["KANTAMA_PUSH_URL"] = "http://127.0.0.1:9/push-desactive-dans-les-essais"
 os.environ["KANTAMA_BATTEMENT_S"] = "15"
+# Offre payante (kantama.app) : les formules, l'essai et la facturation sont essayés ; tests/test_offre_libre.py
+# essaie le défaut des centraux auto-hébergés.
+os.environ["KANTAMA_OFFRE"] = "payante"
 # Lot 5 : règles de surveillance accélérées pour les essais ; webhooks vers 127.0.0.1 autorisés.
 os.environ["KANTAMA_MUET_S"] = "4"
 os.environ["KANTAMA_SURVEILLANCE_S"] = "1"

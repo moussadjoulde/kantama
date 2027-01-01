@@ -1315,8 +1315,6 @@ jeton. Sans téléphone lié, aucune requête ne part.
 
 ## 36. Formules et droits de l'espace (formules, lot A)
 
-> **Remplacé par D411 (2026-12-31).** Kantama est gratuit : une seule formule, « libre », tout compris et sans limite (`formules.LIBRE`). `GET /v1/formule` reste (lecture) ; l'essai, le retour à Solo, les changements programmés, les avis et la commande `outils/formule.py` sont retirés. La suite de cette section décrit l'état d'avant, gardé pour l'historique.
-
 Chaque espace a une **formule** : `solo` (par défaut, et pour tout espace créé avant ce lot), `equipe` ou
 `entreprise`. Les droits de chaque formule sont dans **une seule table**, dans le code du central
 (`kantama_central/formules.py`, `DROITS`) ; la base ne garde que le nom de la formule. L'agent n'en sait rien :
@@ -1493,8 +1491,6 @@ changement) mais **continuent de s'appliquer**, au central comme chez les agents
 termine, un nouveau se prépare et se signe ; retirer un membre reste possible ; approuver un membre déjà entré aussi.
 
 ## 41. Facturation : carte, mobile money, factures, impayés (facturation, lot C)
-
-> **Retiré par D411 (2026-12-31).** Plus de facturation : `routes_facturation.py`, `facturation.py`, `prestataires.py` et les réglages Stripe / Djomy sont supprimés, ainsi que le commerce du back-office (forfaits, contrats, dérogations, prix, factures, codes promo). Les tables (abonnements, paiements, factures, forfaits, contrats, codes promo) restent en base, non lues. La suite de cette section décrit l'état d'avant.
 
 Le central facture lui-même la formule Équipe : il calcule les périodes, les membres et le prorata, numérote les
 factures, et ne délègue aux prestataires que l'encaissement. L'agent n'en sait rien ; **aucun ordre ne dépend de la

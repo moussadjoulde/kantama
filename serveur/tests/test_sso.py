@@ -15,7 +15,7 @@ import httpx
 import pytest
 from conftest import FAUX_OIDC, inscrire
 from test_cycle import sql
-from test_domaine import H, _activer, _connexion
+from test_domaine import H, _activer, _connexion, entreprise
 from test_equipe import _agent, _confirmer, _membre, _preparer, _second_appareil, _signer
 
 from outils import AgentFactice, Passkey, b64, de64
@@ -113,6 +113,7 @@ def _types(http, auth, n: int = 60) -> list[dict]:
 # ── Parcours réussi ─────────────────────────────────────────────────────────
 def test_flux_oidc_reussi(serveur, http):
     pk, auth = inscrire(http, "sso-flux", "ibrahima@acme-sso.com")
+    entreprise("sso-flux")
     v = http.get("/v1/sso", headers=auth).json()
     assert v["droit"] is True and v["fournisseur"] is None and v["redirect_uris"] == [RETOUR]
     _activer_sso(serveur, http, auth, pk, "sso-flux", "ibrahima@acme-sso.com")
@@ -144,6 +145,7 @@ def test_flux_oidc_reussi(serveur, http):
 
 def test_es256_et_client_secret_post(serveur, http):
     pk, auth = inscrire(http, "sso-es256", "awa@acme-sso.com")
+    entreprise("sso-es256")
     _activer_sso(serveur, http, auth, pk, "sso-es256", "awa@acme-sso.com")
     FAUX_OIDC.signature = next(c for c in FAUX_OIDC.cles if c.alg == "ES256")
     try:
@@ -175,6 +177,7 @@ ATTAQUES = {
 def espace_attaques(serveur):
     with httpx.Client(base_url=_base(serveur), timeout=15) as http:
         pk, auth = inscrire(http, "sso-attaques", "cible@acme-sso.com")
+        entreprise("sso-attaques")
         _activer_sso(serveur, http, auth, pk, "sso-attaques", "cible@acme-sso.com")
         # Une connexion réussie d'abord : son nonce servira au rejeu.
         r, nav = _aller(serveur, "sso-attaques", "cible@acme-sso.com")
@@ -268,6 +271,7 @@ def test_state_pkce_et_navigateur(serveur, http, espace_attaques):
 # ── Domaines e-mail, provisionnement, suspension, durée ─────────────────────
 def test_domaines_refuses_et_provisionnement(serveur, http):
     pk, auth = inscrire(http, "sso-jit", "chef@acme-sso.com")
+    entreprise("sso-jit")
     _activer_sso(serveur, http, auth, pk, "sso-jit", "chef@acme-sso.com")
     # Domaine e-mail non autorisé (même chez le bon fournisseur).
     etranger = _email("eve", "ailleurs.com")
@@ -309,6 +313,7 @@ def test_domaines_refuses_et_provisionnement(serveur, http):
 
 def test_suspension_chez_le_fournisseur_et_duree(serveur, http):
     pk, auth = inscrire(http, "sso-suspendu", "chef2@acme-sso.com")
+    entreprise("sso-suspendu")
     _activer_sso(serveur, http, auth, pk, "sso-suspendu", "chef2@acme-sso.com", session_duree_s=3600, provisionnement=True)
     bob = _email("bob")
     FAUX_OIDC.utilisateur(bob)
@@ -332,6 +337,7 @@ def test_suspension_chez_le_fournisseur_et_duree(serveur, http):
 # ── Un compte SSO ne signe rien ─────────────────────────────────────────────
 async def test_un_compte_sso_ne_signe_rien(serveur, http):
     pk, auth = inscrire(http, "sso-signe", "proprio@acme-sso.com")
+    entreprise("sso-signe")
     mac = _second_appareil(http, auth, "Mac")
     proprio = [{"id": b64(pk.id)[:16], "member": "", "label": "PC HP"}, {"id": b64(mac.id)[:16], "member": "", "label": "Mac"}]
     _, ws = await _agent(serveur, http, auth, {"keys": proprio, "members": []})
@@ -407,6 +413,7 @@ async def test_un_compte_sso_ne_signe_rien(serveur, http):
 def test_passkey_en_attente_absente_de_la_remise_initiale(serveur, http):
     """Un agent enrôlé APRÈS reçoit les passkeys du propriétaire : jamais une passkey encore en attente."""
     pk, auth = inscrire(http, "sso-remise", "boss@acme-sso.com")
+    entreprise("sso-remise")
     _activer_sso(serveur, http, auth, pk, "sso-remise", "boss@acme-sso.com")
     r, nav = _aller(serveur, "sso-remise", "boss@acme-sso.com")
     sp = _session(nav)
@@ -426,6 +433,8 @@ def test_passkey_en_attente_absente_de_la_remise_initiale(serveur, http):
 # ── SSO obligatoire, codes de secours ───────────────────────────────────────
 def test_obligatoire_et_codes_de_secours(serveur, http):
     pk, auth = inscrire(http, "sso-oblig", "patron@acme-sso.com")
+    entreprise("sso-oblig")
+    assert http.post("/v1/formule/essai", headers=auth).status_code in (200, 409)
     # Lia : membre « classique » (invitation, passkey), avec ses codes de secours.
     lia, auth_lia, lia_id, _ = _membre(http, auth, {}, "Lia", "lia@acme-sso.com", pk, auth)
     lia_email = http.get("/v1/moi", headers=auth_lia).json()["email"]
@@ -480,20 +489,48 @@ def test_obligatoire_et_codes_de_secours(serveur, http):
     assert _configurer(http, auth, pk, cid, None, actif=False, obligatoire=True).status_code == 409
 
 
-# ── Retrait du SSO ──────────────────────────────────────────────────────────
-def test_retrait_du_sso(serveur, http):
-    pk, auth = inscrire(http, "sso-retrait", "dg@acme-sso.com")
-    _activer_sso(serveur, http, auth, pk, "sso-retrait", "dg@acme-sso.com", provisionnement=True)
-    # Nana arrive par SSO, approuvée.
+# ── Retour à une formule inférieure ─────────────────────────────────────────
+def test_retour_a_une_formule_inferieure(serveur, http):
+    pk, auth = inscrire(http, "sso-formule", "dg@acme-sso.com")
+    entreprise("sso-formule")
+    cid = _activer_sso(serveur, http, auth, pk, "sso-formule", "dg@acme-sso.com", provisionnement=True)
+    assert _configurer(http, auth, pk, cid, None, actif=True, obligatoire=True, provisionnement=True).status_code == 200
+    # Nana arrive par SSO, approuvée, sans passkey ; Tom a une passkey.
     nana = _email("nana")
     FAUX_OIDC.utilisateur(nana)
-    r, nav = _aller(serveur, "sso-retrait", nana)
+    r, nav = _aller(serveur, "sso-formule", nana)
     nana_id = nav.get("/v1/moi").json()["id"]
     http.post(f"/v1/membres/{nana_id}/approbation", json={"confirmation": _confirmer(http, auth, pk, "membre.approbation", nana_id)}, headers=auth)
     nav.close()
-    # Le retrait : sessions SSO fermées, identités oubliées.
+    tom, auth_tom, tom_id, _ = _membre(http, auth, {}, "Tom", "tom@acme-sso.com", pk, auth)
+    tom_email = http.get("/v1/moi", headers=auth_tom).json()["email"]
+    FAUX_OIDC.utilisateur(tom_email)
+    assert _connexion(http, tom).status_code == 403  # obligatoire
+    # Retour à Équipe : personne n'est verrouillé dehors.
+    entreprise("sso-formule", "equipe")
+    assert _connexion(http, tom).status_code == 200  # « obligatoire » ne vaut plus : la passkey suffit
+    r, nav = _aller(serveur, "sso-formule", tom_email)
+    assert r.status_code == 403 and "connectez-vous avec votre passkey" in r.text
+    nav.close()
+    # Nana n'a pas encore de passkey : le pont SSO reste ouvert pour elle, et elle est prévenue.
+    r, nav = _aller(serveur, "sso-formule", nana)
+    assert r.status_code == 200
+    moi = nav.get("/v1/moi").json()
+    assert moi["sso"]["desactive_formule"] is True and moi["sso"]["obligatoire"] is False and moi["passkeys"]["approuvees"] == 0
+    nav.close()
+    # Pas de nouveau venu par SSO (provisionnement suspendu avec la formule).
+    nouveau = _email("neo")
+    FAUX_OIDC.utilisateur(nouveau)
+    r, nav = _aller(serveur, "sso-formule", nouveau)
+    assert r.status_code == 403
+    nav.close()
+    v = http.get("/v1/sso", headers=auth).json()
+    assert v["fige"] is True and v["droit"] is False and [m["id"] for m in v["membres_sans_passkey"]] == [nana_id]
+    assert http.get("/v1/sso/espace/sso-formule").json()["desactive_formule"] is True
+    assert _configurer(http, auth, pk, cid, None, actif=True).status_code == 402
+    assert http.post("/v1/sso/test", headers=auth).status_code == 402
+    # Le retrait reste permis : sessions SSO fermées, identités oubliées.
     espace_id = http.get("/v1/moi", headers=auth).json()["espace"]["id"]
-    assert sql("SELECT count(*) AS n FROM utilisateurs WHERE espace_id = $1 AND sso_sub IS NOT NULL", espace_id)[0]["n"] >= 1
     r = http.request("DELETE", "/v1/sso", json={"confirmation": _confirmer(http, auth, pk, "sso.configuration", espace_id)}, headers=auth)
     assert r.status_code == 200 and r.json()["fournisseur"] is None
     assert sql("SELECT count(*) AS n FROM utilisateurs WHERE espace_id = $1 AND sso_sub IS NOT NULL", espace_id)[0]["n"] == 0
@@ -505,6 +542,7 @@ def test_secret_jamais_renvoye_ni_journalise(serveur, http, caplog):
 
     caplog.set_level(logging.DEBUG)
     pk, auth = inscrire(http, "sso-secret", "rssi@acme-sso.com")
+    entreprise("sso-secret")
     secret = f"tres-secret-{secrets.token_hex(16)}"
     cid, _ = _client(secret=secret)
     FAUX_OIDC.utilisateur("rssi@acme-sso.com")
@@ -543,10 +581,14 @@ def test_secret_jamais_renvoye_ni_journalise(serveur, http, caplog):
     assert http.get("/v1/sso", headers=auth).json()["fournisseur"]["secret_defini"] is True
 
 
-# ── Configuration : contrôles ─────────────────────────────────────
+# ── Configuration : droits et contrôles ─────────────────────────────────────
 def test_configuration_controles(serveur, http):
     pk, auth = inscrire(http, "sso-config", "it@acme-sso.com")
     cid, _ = _client()
+    # Solo : 402 ; lecture permise.
+    r = _configurer(http, auth, pk, cid, None)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "sso"
+    entreprise("sso-config")
     # Activer sans test réussi : 409 ; émetteur annoncé différent : refusé ; http hors boucle locale : refusé.
     assert _configurer(http, auth, pk, cid, None, actif=True).status_code == 409
     FAUX_OIDC.attaque = "decouverte_iss"
@@ -562,6 +604,7 @@ def test_configuration_controles(serveur, http):
     r = _configurer(http, auth, pk, cid, None)
     assert r.status_code == 200 and r.json()["fournisseur"]["secret_defini"] is False
     # Un membre qui n'est pas gestionnaire ne configure rien.
+    assert http.post("/v1/formule/essai", headers=auth).status_code in (200, 409)
     _, auth_m, _, _ = _membre(http, auth, {}, "Mo", "mo@acme-sso.com", pk, auth)
     assert http.put("/v1/sso", json={}, headers=auth_m).status_code == 403
     assert http.post("/v1/sso/test", headers=auth_m).status_code == 403
@@ -577,6 +620,7 @@ def test_configuration_controles(serveur, http):
 # ── Domaine du client (lot E) ───────────────────────────────────────────────
 def test_sso_sur_le_domaine_du_client(serveur, http):
     pk, auth = inscrire(http, "sso-domaine", "ops@acme-sso.com")
+    entreprise("sso-domaine")
     _activer(http, auth, pk, "ops.sso-essai.com")
     nom = "ops.sso-essai.com"
     cid = _activer_sso(serveur, http, auth, pk, "sso-domaine", "ops@acme-sso.com")
@@ -622,6 +666,7 @@ def test_arrivee_sur_le_domaine_sous_sso_obligatoire(serveur, http):
 
     nom = "ops.sso-oblig.com"
     pk, auth = inscrire(http, "sso-oblig-dom", "dg@acme-oblig.com")
+    entreprise("sso-oblig-dom")
     _activer(http, auth, pk, nom)
     lia, auth_lia, lia_id, _ = _membre(http, auth, {}, "Lia", "lia@acme-oblig.com", pk, auth)
     lia_email = http.get("/v1/moi", headers=auth_lia).json()["email"]

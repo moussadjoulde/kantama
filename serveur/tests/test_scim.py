@@ -2,7 +2,7 @@
 Entra ID : jeton porteur (montré une fois, gardé haché), création (membre en attente), filtre `userName eq`,
 pagination, erreurs au format SCIM, PATCH `active: false` → sessions, flux en direct et jetons coupés TOUT DE SUITE,
 ordre `core.member.remove` PRÉPARÉ (jamais transmis sans signature) avec l'alerte « départ à signer », réactivation
-en attente d'approbation, suppression, propriétaire protégé, réactivation dans la console une fois le jeton révoqué."""
+en attente d'approbation, suppression, propriétaire protégé, formule."""
 
 import asyncio
 import hashlib
@@ -15,6 +15,7 @@ import pytest
 from conftest import inscrire
 from test_connexion import _attendre
 from test_cycle import sql
+from test_domaine import entreprise
 from test_equipe import _agent, _confirmer, _inventaire, _membre
 
 TYPE = "application/scim+json"
@@ -81,9 +82,14 @@ def _email(nom: str) -> str:
     return f"{nom}.{secrets.token_hex(3)}@acme-scim.com"
 
 
-def test_jeton_et_erreurs(serveur, http):
+def test_jeton_formule_et_erreurs(serveur, http):
     pk, auth = inscrire(http, "scim-jeton")
     eid = _espace_id(http, auth)
+    # Solo : pas de jeton (402), l'écran le dit.
+    r = http.post("/v1/scim/jeton", json={"confirmation": _confirmer(http, auth, pk, "scim.jeton", eid)}, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "scim"
+    assert http.get("/v1/scim", headers=auth).json()["droit"] is False
+    entreprise("scim-jeton")
     jeton = _jeton(http, auth, pk, eid)
     assert jeton.startswith("kscim_")
     vue = http.get("/v1/scim", headers=auth).json()
@@ -118,6 +124,7 @@ def test_jeton_et_erreurs(serveur, http):
 
 def test_creation_filtre_pagination(serveur, http):
     pk, auth = inscrire(http, "scim-creation")
+    entreprise("scim-creation")
     c = ClientScim(http, _jeton(http, auth, pk, _espace_id(http, auth)))
     emails = [_email(n) for n in ("awa", "binta", "kadi")]
     ids = []
@@ -157,6 +164,7 @@ def test_creation_filtre_pagination(serveur, http):
 async def test_desactivation_coupe_tout_et_prepare_le_retrait(serveur, http, style):
     espace = f"scim-depart-{style}"
     pk, auth = inscrire(http, espace)
+    entreprise(espace)
     eid = _espace_id(http, auth)
     c = ClientScim(http, _jeton(http, auth, pk, eid), style)
     # Awa : membre approuvée (invitation), signataire en production, connue de l'agent (sa liste de confiance l'annonce).
@@ -221,8 +229,9 @@ async def test_desactivation_coupe_tout_et_prepare_le_retrait(serveur, http, sty
 
 
 @pytest.mark.asyncio
-async def test_suppression_proprietaire_et_reactivation(serveur, http):
+async def test_suppression_proprietaire_et_formule(serveur, http):
     pk, auth = inscrire(http, "scim-suppression")
+    entreprise("scim-suppression")
     eid = _espace_id(http, auth)
     c = ClientScim(http, _jeton(http, auth, pk, eid))
     moi = http.get("/v1/moi", headers=auth).json()["id"]
@@ -250,11 +259,13 @@ async def test_suppression_proprietaire_et_reactivation(serveur, http):
     assert vue(tenu)["reactivable"] is False
     r = reactiver(tenu)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "scim_en_vigueur"
-    # Jeton révoqué : SCIM ne tient plus les membres, plus rien ne passe par lui.
+    # Retour à Équipe : plus de création ni de réactivation par SCIM ; une désactivation passe toujours (sécurité).
+    entreprise("scim-suppression", "equipe")
+    assert c.creer(_email("nouveau"), "Nou", "Veau").status_code == 403
     autre = c.get("/Users", filter=f'userName eq "{u["userName"]}"').json()["Resources"][0]["id"]
     assert c.actif(autre, False).status_code == 200
-    assert http.delete("/v1/scim/jeton", headers=auth).status_code == 200
-    assert c.creer(_email("nouveau"), "Nou", "Veau").status_code == 401
+    assert c.actif(autre, True).status_code == 403
+    assert http.get("/v1/scim", headers=auth).json()["fige"] is True
     # Révision de D197 (2026-11-17) : une désactivation s'annule toujours. SCIM ne tenant plus les membres, un gestionnaire
     # réactive dans la console (sa passkey) ; comme par le fournisseur, cela n'ouvre rien : en attente, nouveau code.
     # Avant : 403 par SCIM et aucun chemin dans la console, le membre restait désactivé pour toujours.
@@ -263,5 +274,5 @@ async def test_suppression_proprietaire_et_reactivation(serveur, http):
     assert r.status_code == 200 and r.json()["etat"] == "en_attente", r.text
     assert vue(autre)["etat"] == "en_attente" and vue(autre)["code"] and vue(autre)["reactivable"] is False
     assert reactiver(autre).status_code == 409  # plus désactivé
-    assert reactiver(tenu).status_code == 200  # jeton révoqué : SCIM ne tient plus personne
+    assert reactiver(tenu).status_code == 200  # jeton figé : SCIM ne tient plus personne
     assert "membre.reactive" in [e["type"] for e in http.get("/v1/journal?derniers=50", headers=auth).json()]

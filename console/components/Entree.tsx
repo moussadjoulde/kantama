@@ -34,7 +34,7 @@ export function CeQueVousObtenez() {
     ["shield-check", "Rien sans votre signature", "Chaque geste de production devient un ordre signé, vérifié par l'agent."],
     ["server", "Un agent par serveur", "Installé en une commande, comparé par son empreinte, sans port ouvert."],
     ["layout-dashboard", "Toute la production", "Vos projets, quel que soit l'hébergeur, sur un seul écran."],
-    ["gift", "Gratuit, sans limite", "Membres, projets et agents illimités, toutes les fonctions, toutes les garanties de signature."],
+    ["gift", "Gratuit pour un développeur seul", "3 projets, 2 agents, toutes les garanties de signature."],
   ];
   return (
     <div className="au-gr">

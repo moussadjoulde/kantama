@@ -29,7 +29,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from . import journal, observation, webhooks
+from . import formules, journal, observation, webhooks
 from .config import reglages
 from .crypto import identifiant, maintenant
 from .db import fabrique
@@ -425,7 +425,7 @@ async def purger() -> None:
 
 
 async def boucle() -> None:
-    """Tâche de fond du central : règles « agent muet », réveils, purge de l'historique."""
+    """Tâche de fond du central : règles « agent muet », réveils, échéances des formules, purge de l'historique."""
     n = 0
     while True:
         try:
@@ -436,6 +436,12 @@ async def boucle() -> None:
 
             await taches.verifier()
             await sauvegardes.retards()
+            # Facturation (§41) : échéances, prélèvements, impayés et grâce ; puis, dedans, les formules (§36) :
+            # fins d'essai Équipe et retours à Solo programmés ; enfin les paiements en attente, revérifiés.
+            from . import facturation
+
+            if formules.payante():
+                await facturation.echeances()
             # Lot D (§42) : minimum garanti des essais de restauration ; suppression définitive des espaces
             # résiliés depuis 30 jours ; rétention de l'Activité selon la formule (avec la purge habituelle).
             from . import cycle, retention

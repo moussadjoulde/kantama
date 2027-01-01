@@ -121,7 +121,7 @@ actions:
   const { cdp, capturer, aller, voir, cliquer, remplir } = nav;
   const api = (chemin) => cdp.eval(`fetch(${JSON.stringify(chemin)}).then(r => r.json())`);
 
-  etape("Espace par passkey, agent enrôlé PAR LE RELAIS et approuvé");
+  etape("Espace par passkey, agent enrôlé PAR LE RELAIS et approuvé, formule Entreprise");
   await aller("/inscription");
   await remplir("Adresse", ESPACE);
   await remplir("Votre nom", "Ibrahima D.");
@@ -141,6 +141,10 @@ actions:
   const connecter = () => lancer(AGENT, ["agent", "connecter", "--central", parRelais, "--manifeste", manifeste, "--dossier", etatAgent]);
   let agent = connecter();
   await jusqua(() => cdp.eval("fetch('/v1/projets').then(r => r.json()).then(l => l.some(p => p.nom === 'essai-fiabilite'))"), 60000, 500, "projet annoncé");
+  const f = spawnSync(PY, [join(SERVEUR, "outils", "formule.py"), "changer", ESPACE, "entreprise", "--raison", "essai du lot H"], {
+    cwd: SERVEUR, encoding: "utf-8", env: { ...process.env, KANTAMA_BASE_URL: `postgresql+asyncpg://kantama:kantama@127.0.0.1:5510/${BASE}`, PYTHONIOENCODING: "utf-8" },
+  });
+  if (f.status !== 0) throw new Error(f.stderr);
   const agentId = await jusqua(async () => (await api("/v1/agents")).find((a) => a.statut === "approved")?.id, 15000, 300, "agent approuvé");
   await jusqua(async () => (await api(`/v1/agents/${agentId}`)).file?.persistent === true, 30000, 500, "état de la file au battement");
   verifier(true, "agent connecté par le relais ; sa file d'envoi, écrite sur le disque, est annoncée à chaque battement");

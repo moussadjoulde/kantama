@@ -2,7 +2,7 @@
 taux de change est refusé), seuils 50/80/100 % et leurs alertes (push, SMS seulement au dépassement si le gestionnaire l'a
 choisi), projection de fin de mois exacte sur des relevés connus, anomalie d'un jour à l'autre, avertissement sans
 blocage (un geste de secours n'est jamais concerné, rien n'entre dans les octets signés), suggestions d'économie
-préparées mais jamais transmises sans signature, rapport mensuel (JSON et CSV).
+préparées mais jamais transmises sans signature, formule, rapport mensuel (JSON et CSV).
 
 Vrai central, vraie base ; agents factices Ed25519, faux Expo, faux Nimba ; horloge injectée (`outils/espace.py budgets
 --a`, fonctions pures), jamais d'attente d'un vrai jour."""
@@ -17,6 +17,7 @@ import pytest
 from conftest import inscrire
 from test_connexion import _attendre, _ouvrir
 from test_cycle import _cli, _enroler, _signer, sql
+from test_domaine import entreprise
 from test_mobile import _lier, expo  # noqa: F401  (fixture)
 from test_politiques import _ordre_recu
 from test_sms import _verifier_numero, nimba  # noqa: F401  (fixture)
@@ -93,8 +94,10 @@ def _inventaire(cout: float | None = None) -> dict:
     }
 
 
-async def _projet(serveur, http, slug: str, cout: float | None = None):
+async def _projet(serveur, http, slug: str, formule: str | None = "equipe", cout: float | None = None):
     pk, auth = inscrire(http, slug)
+    if formule:
+        entreprise(slug, formule)
     a = _enroler(http, auth)
     ws = await _ouvrir(serveur, a)
     assert json.loads(await ws.recv())["type"] == "ready"
@@ -208,14 +211,18 @@ def test_anomalie_pure():
     assert budgets.hausses_par_jour({"2026-11-01": Decimal("5"), "2026-10-31": Decimal("80")}) == {"2026-11-01": Decimal("5")}
 
 
-# ── Validation et retrait ────────────────────────────────────────────────────
+# ── Formule ──────────────────────────────────────────────────────────────────
 @pytest.mark.asyncio
-async def test_taux_refuse_et_retrait(serveur, http):
-    pk, auth, a, ws = await _projet(serveur, http, "bud-formule")
+async def test_formule_figee_et_taux_refuse(serveur, http):
+    pk, auth, a, ws = await _projet(serveur, http, "bud-formule", formule=None)
     v = _vue(http, auth)
-    assert v["droit"] is True and v["budgets"] == [] and v["seuils_defaut"] == [50, 80, 100]
+    assert v["droit"] is False and v["budgets"] == [] and v["seuils_defaut"] == [50, 80, 100]
     corps = {"libelle": "Tout l'espace", "montant": "100", "devise": "USD"}
-    assert http.get("/v1/budgets/rapport", headers=auth).status_code == 200
+    r = http.post("/v1/budgets", json=corps, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "budgets_couts"
+    assert http.put("/v1/budgets/reglages", json={"anomalie_facteur": "4"}, headers=auth).status_code == 402
+    assert http.get("/v1/budgets/rapport", headers=auth).status_code == 200  # Solo lit ses coûts et son rapport
+    entreprise("bud-formule", "equipe")
     # Une seule devise, jamais de conversion : un taux est refusé, une devise mal écrite aussi.
     assert http.post("/v1/budgets", json={**corps, "taux": "655.957"}, headers=auth).status_code == 422
     r = http.post("/v1/budgets", json={**corps, "devise": "usd"}, headers=auth)
@@ -228,9 +235,11 @@ async def test_taux_refuse_et_retrait(serveur, http):
     bid = r.json()["id"]
     assert r.json()["budgets"][0]["seuils"] == [50, 90, 100]
     assert http.post("/v1/budgets", json=corps, headers=auth).status_code == 409  # même périmètre
-    # Le budget avertit, puis se retire (son alerte se résout).
+    # Retour à Solo : le budget est figé — il avertit toujours, il ne se modifie plus, il se retire.
+    entreprise("bud-formule", "solo")
     _saisir(http, auth, "60")
     assert [x["titre"] for x in _alertes(http, auth)] == ["Budget « Tout l'espace » : 50 % atteints"]
+    assert http.put(f"/v1/budgets/{bid}", json={**corps, "montant": "1000"}, headers=auth).status_code == 402
     r = http.delete(f"/v1/budgets/{bid}", headers=auth)
     assert r.status_code == 200 and r.json()["budgets"] == []
     assert _alertes(http, auth) == [] and _alertes(http, auth, etat="resolues")[0]["cause"] == "budget_retire"

@@ -1,7 +1,7 @@
 """Procédures et ordres planifiés (lot J, docs/protocole-central-agent.md §48) : ce que fait le CENTRAL —
 préparation d'UN ordre qui porte toutes les étapes (paramètres fixés et choisis, niveau et membres de l'étape la plus
 exigeante), ordre planifié (heure et fenêtre dans les octets signés), reçu « scheduled », annulation signée,
-résultat qui détaille chaque étape, agent ancien.
+résultat qui détaille chaque étape, formule, agent ancien.
 
 Vrai central, vraie base ; agents factices Ed25519. Ce que l'AGENT garantit (étapes exactes, arrêt au premier échec,
 politique avant la première étape, heure attendue, une seule exécution, annulation, rejeu après redémarrage) est
@@ -18,6 +18,7 @@ import pytest
 from conftest import inscrire
 from test_connexion import _attendre, _ouvrir
 from test_cycle import _enroler, _manifeste, _signer, _types
+from test_domaine import entreprise
 from test_ordres import DECLARATIONS
 from test_surveillance import _alertes
 
@@ -144,15 +145,20 @@ async def test_procedure_preparee_en_un_seul_ordre(serveur, http):
     """Un seul ordre porte toutes les étapes (fixées et choisies), dans l'ordre de la procédure de l'agent ; niveau de
     l'étape la plus exigeante ; refus avant tout ordre ; résultat qui détaille chaque étape."""
     pk, auth = inscrire(http, "proc-prep")
+    # Solo : pas de procédures.
     a, ws = await _agent(serveur, http, auth, "kaloum-shop")
     v = http.get("/v1/projets/kaloum-shop/procedures", headers=auth).json()
-    assert v["droit"] is True and v["agent_a_jour"] is True and [p["id"] for p in v["procedures"]] == ["release", "rattrapage"]
+    assert v["droit"] is False and v["agent_a_jour"] is True and [p["id"] for p in v["procedures"]] == ["release", "rattrapage"]
     rel = v["procedures"][0]
     assert rel["environnements"] == ["production"] and rel["niveaux"] == {"production": "double"}
     assert [e["action"] for e in rel["etapes"]] == ["core.service.restart", "payments.reconcile", "escrow.release"]
     assert rel["etapes"][0]["fixes"] == {"service": "api_core"} and rel["etapes"][0]["a_choisir"] == []
     assert [x["name"] for x in rel["etapes"][2]["a_choisir"]] == ["delivery_id", "motif"]
     corps = {"env": "production", "etapes": [{}, {"reference": "PAY-123456"}, {"delivery_id": 7, "motif": "livré"}]}
+    r = http.post("/v1/projets/kaloum-shop/procedures/release/preparation", json=corps, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "procedures", r.text
+
+    entreprise("proc-prep", "equipe")
     r = http.post("/v1/projets/kaloum-shop/procedures/release/preparation", json=corps, headers=auth)
     assert r.status_code == 201, r.text
     o = r.json()
@@ -218,6 +224,7 @@ async def test_procedure_agent_ancien_et_politique(serveur, http):
     """Un agent qui n'annonce pas de procédures n'en reçoit pas (409) ; le verdict de la politique est donné étape par
     étape, avant la signature (jamais bloquant)."""
     pk, auth = inscrire(http, "proc-ancien")
+    entreprise("proc-ancien", "equipe")
     a, ws = await _agent(serveur, http, auth, "ancien", procs=None, planifie=False, decls=DECLARATIONS)
     v = http.get("/v1/projets/ancien/procedures", headers=auth).json()
     assert v["agent_a_jour"] is False and v["procedures"] == []
@@ -226,6 +233,7 @@ async def test_procedure_agent_ancien_et_politique(serveur, http):
     await ws.close()
 
     pk, auth = inscrire(http, "proc-pol")
+    entreprise("proc-pol", "equipe")
     t = int(time.time())
     a, ws = await _agent(serveur, http, auth, "kaloum-shop")
     pol = {
@@ -262,11 +270,15 @@ async def test_procedure_agent_ancien_et_politique(serveur, http):
 @pytest.mark.asyncio
 async def test_ordre_planifie_et_annulation(serveur, http):
     """Heure et fenêtre dans les octets signés ; transmis dès la signature ; reçu « scheduled » ; calendrier ;
-    annulation signée ; « cancelled » ; bornes, agent ancien ; jamais téléchargeable."""
+    annulation signée ; « cancelled » ; formule, bornes, agent ancien ; jamais téléchargeable."""
     pk, auth = inscrire(http, "plan-ok")
+    entreprise("plan-ok", "equipe")
     a, ws = await _agent(serveur, http, auth, "kaloum-shop")
     t = int(time.time())
     prep = {"projet": "kaloum-shop", "env": "production", "action": "payments.reconcile", "params": {"reference": "PAY-123456"}, "planifie_a": t + 2 * H}
+    r = http.post("/v1/ordres/preparation", json=prep, headers=auth)
+    assert r.status_code == 402 and r.json()["detail"]["ressource"] == "ordres_planifies", r.text
+    entreprise("plan-ok")
     for plus, texte in [
         ({"planifie_a": t + 30}, "plus de 2 minutes"),
         ({"planifie_a": t + 72 * H}, "72 heures"),
@@ -303,7 +315,8 @@ async def test_ordre_planifie_et_annulation(serveur, http):
     assert cal["droit"] is True and [x["id"] for x in cal["ordres"]] == [o["id"]]
     assert cal["ordres"][0]["a_venir"] is True and cal["ordres"][0]["statut"] == "scheduled" and cal["ordres"][0]["annulation"] is None
 
-    # Annulation : un ordre signé core.schedule.cancel.
+    # Annulation : un ordre signé core.schedule.cancel, préparé même après un retour à Équipe.
+    entreprise("plan-ok", "equipe")
     x = http.post(f"/v1/ordres/{o['id']}/annulation", headers=auth)
     assert x.status_code == 201, x.text
     an = x.json()
@@ -323,6 +336,7 @@ async def test_ordre_planifie_et_annulation(serveur, http):
     # Aucune alerte « exécution en échec » pour un ordre annulé.
     assert not [x for x in _alertes(http, auth) if x.get("regle") == "execution"]
     # Non planifiable : gouvernance (l'agent refuserait) ; agent ancien.
+    entreprise("plan-ok")
     x = http.post(
         "/v1/ordres/preparation",
         json={"projet": "kaloum-shop", "env": "production", "action": "core.schedule.cancel", "params": {"order_id": o["id"]}},
@@ -332,6 +346,7 @@ async def test_ordre_planifie_et_annulation(serveur, http):
     await ws.close()
 
     pk, auth = inscrire(http, "plan-ancien")
+    entreprise("plan-ancien")
     a, ws = await _agent(serveur, http, auth, "ancien", procs=None, planifie=False, decls=DECLARATIONS)
     x = http.post(
         "/v1/ordres/preparation",
@@ -347,6 +362,7 @@ async def test_procedure_planifiee(serveur, http):
     """Une procédure planifiée : étapes et heure dans les mêmes octets signés ; toutes les étapes doivent être
     planifiables ; le résultat signé porte l'heure, et l'Activité garde « planifie_a »."""
     pk, auth = inscrire(http, "proc-plan")
+    entreprise("proc-plan")
     a, ws = await _agent(serveur, http, auth, "kaloum-shop")
     t = int(time.time())
     r = http.post(

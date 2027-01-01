@@ -137,7 +137,7 @@ export default function Domaine() {
       <div className="tt">
         <div>
           <h1>Domaine et marque</h1>
-          <p>Votre adresse et votre marque dans la console · les garanties de signature ne changent pas</p>
+          <p>Votre adresse et votre marque dans la console · formule Entreprise · les garanties de signature ne changent pas</p>
         </div>
       </div>
 

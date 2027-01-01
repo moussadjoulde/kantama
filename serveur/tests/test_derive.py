@@ -19,6 +19,7 @@ import pytest
 from conftest import inscrire
 from test_connexion import _attendre, _ouvrir
 from test_cycle import VERIFICATEUR, _enroler, _manifeste, _resultat, _signer, sql
+from test_domaine import entreprise
 from test_ordres import DECLARATIONS, _second_appareil
 from test_scim import _espace_id, _jeton
 
@@ -296,6 +297,8 @@ def _sceller(r: dict) -> dict:
 async def test_rapport_de_conformite_verifiable_hors_ligne_et_sans_secret(serveur, http, tmp_path):
     pk, auth = inscrire(http, "conformite")
     debut = int(time.time()) - 60
+    assert http.post("/v1/conformite/rapports", json={"debut": debut, "fin": debut + 3600}, headers=auth).status_code == 402
+    entreprise("conformite")
     second = _second_appareil(http, auth)
     # Des secrets dans l'espace : session, webhook, jeton SCIM.
     jeton_session = auth["Authorization"].split()[1]
@@ -398,8 +401,10 @@ async def test_rapport_de_conformite_verifiable_hors_ligne_et_sans_secret(serveu
     contenu["status"] = "failed"
     faux["sauvegardes"]["essais"][0]["preuve"]["octets"] = b64(json.dumps(contenu).encode())
     assert "preuve non signée" in _verifier(_sceller(faux), tmp_path).stdout.decode("utf-8")
-    # Le rapport généré se relit toujours.
+    # Un retour à Solo ne retire rien : le rapport généré se relit toujours ; un nouveau rapport, non.
+    entreprise("conformite", "solo")
     assert http.get(f"/v1/conformite/rapports/{rapport['id']}?format=json", headers=auth).status_code == 200
+    assert http.post("/v1/conformite/rapports", json={"debut": debut, "fin": debut + 60}, headers=auth).status_code == 402
 
 
 # ── Reconnaissance des déploiements (§66) ────────────────────────────────────

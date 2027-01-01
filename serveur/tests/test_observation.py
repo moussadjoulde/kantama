@@ -207,7 +207,7 @@ async def test_garde_montant_inhabituel(serveur, http):
 @pytest.mark.asyncio
 async def test_reglages_faits_reels_et_libelle(serveur, http):
     """Réglages : dépôt depuis `source`, domaines (zones + DNS), canaux du projet, interrupteurs ; libellé éditable."""
-    from test_canaux import JETON
+    from test_canaux import JETON, _sql
     from test_equipe import _membre
 
     pk, auth, a, ws = await _projet(serveur, http, "reglages-faits")
@@ -287,6 +287,7 @@ async def test_reglages_faits_reels_et_libelle(serveur, http):
     assert http.get("/v1/journal/verification", headers=auth).status_code == 200
 
     # Droits : un lecteur ne renomme pas.
+    await _sql("UPDATE espaces SET formule = 'equipe' WHERE slug = 'reglages-faits'")
     _, auth_lecteur, _, _ = _membre(http, auth, {"production": "lecteur", "preproduction": "lecteur"}, "Awa", "awa@exemple.com", pk, auth)
     assert http.put("/v1/projets/demo/libelle", json={"libelle": "Autre"}, headers=auth_lecteur).status_code == 403
     assert lire()["libelle"] == "Boutique en ligne"
